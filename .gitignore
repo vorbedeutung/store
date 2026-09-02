@@ -26,3 +26,10 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+/back/public/*
+!/back/public/.gitkeep
+/backPG/public/*
+!/backPG/public/.gitkeep
+
+/PROJECT_GUIDE.md
