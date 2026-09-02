@@ -1,18 +1,18 @@
-import { createSlice } from "@reduxjs/toolkit"
+import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-    usersList: []
-}
+  usersList: []
+};
 
 const UsersSlice = createSlice({
-    name: "users",
-    initialState,
-    reducers: {
-        setUsers(state, action){
-            state.usersList = action.payload
-        }
+  name: "users",
+  initialState,
+  reducers: {
+    setUsers(state, action) {
+      state.usersList = action.payload;
     }
-})
+  }
+});
 
-export const { setUsers } = UsersSlice.actions
-export default UsersSlice.reducer
+export const { setUsers } = UsersSlice.actions;
+export default UsersSlice.reducer;

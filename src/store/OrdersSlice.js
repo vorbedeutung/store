@@ -1,24 +1,24 @@
-import { createSlice } from "@reduxjs/toolkit"
+import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-    items: []
-}
+  items: []
+};
 
 const OrdersSlice = createSlice({
-    name: "orders",
-    initialState,
-    reducers: {
-        setOrders: (state, action)=>{
-            state.items = action.payload
-        },
-        addOrder: (state, action)=>{
-            state.items.push(action.payload)
-        },
-        removeOrder: (state, action)=>{
-            state.items = state.items.filter(item=>item._id=== action.payload)
-        }
+  name: "orders",
+  initialState,
+  reducers: {
+    setOrders: (state, action) => {
+      state.items = action.payload;
+    },
+    addOrder: (state, action) => {
+      state.items.push(action.payload);
+    },
+    removeOrder: (state, action) => {
+      state.items = state.items.filter(item => item._id=== action.payload);
     }
-})
+  }
+});
 
-export const {setOrders, addOrder, removeOrder} = OrdersSlice.actions
-export default OrdersSlice.reducer
+export const {setOrders, addOrder, removeOrder} = OrdersSlice.actions;
+export default OrdersSlice.reducer;
