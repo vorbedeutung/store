@@ -51,7 +51,7 @@ export default function ActiveItem(props) {
       },
       navigate,
     );
-    if (catalogue != null) {
+    if (catalogue !== null) {
       dispatch(setCatalogue(catalogue));
     }
     props.setActiveItem(null);
@@ -70,7 +70,7 @@ export default function ActiveItem(props) {
       },
       navigate,
     );
-    if (catalogue != null) {
+    if (catalogue !== null) {
       dispatch(setCatalogue(catalogue));
     }
     props.setActiveItem(null);

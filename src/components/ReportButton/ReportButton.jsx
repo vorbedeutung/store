@@ -1,12 +1,10 @@
-import { Document, Paragraph, TextRun, HeadingLevel, Packer } from "docx";
+import { Document, Paragraph, TextRun, HeadingLevel, Packer, TableCell, Table, TableRow, WidthType  } from "docx";
 import { saveAs } from "file-saver";
 import { useSelector } from "react-redux";
 import { faFileWord } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import styles from "./ReportButton.module.css";
 import { generateReport } from "../../APIHandlers/CatalogueAPI";
-import { TableCell, Table, TableRow } from "docx";
-import { WidthType } from "docx";
 import { useState } from "react";
 import { DateRangeModal } from "../DateRangeModel/DateRangeModal";
 

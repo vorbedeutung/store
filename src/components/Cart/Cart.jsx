@@ -36,10 +36,10 @@ export default function Cart() {
     const orders = await addOrderAPI(cartItems, profileID, navigate);
     const cart = await clearCartAPI(navigate);
 
-    if (cart != null) {
+    if (cart !== null) {
       dispatch(setCart({cart:cart}));
     }
-    if (orders != null) {
+    if (orders !== null) {
       dispatch(setOrders(orders));
     }
     navigate("/");

@@ -28,7 +28,7 @@ function App() {
   useEffect(() => {
     async function getSetMe() {
       const me = await getMe();
-      if (me != null) {
+      if (me !== null) {
         dispatch(setLoginState(me.login));
         dispatch(setName(me.name));
         dispatch(setCart({ cart: me.cart }));

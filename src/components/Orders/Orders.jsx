@@ -1,6 +1,5 @@
 import { useDispatch, useSelector } from "react-redux";
-import { getOrdersAll as getOrdersAllAPI, getMyOrders as getMyOrdersAPI} from "../../APIHandlers/OrdersAPI";
-import { setOrderStatus as setOrderStatusAPI} from "../../APIHandlers/OrdersAPI";
+import { getOrdersAll as getOrdersAllAPI, getMyOrders as getMyOrdersAPI, setOrderStatus as setOrderStatusAPI} from "../../APIHandlers/OrdersAPI";
 import styles from "./Orders.module.css";
 
 import Order from "./Order/Order";
@@ -19,7 +18,7 @@ export default function Orders() {
   useEffect(() => {
     async function getSetOrders() {
       const orders = userRole==="admin"?await getOrdersAllAPI(navigate):await getMyOrdersAPI(navigate);
-      if (orders != null) {
+      if (orders !== null) {
         dispatch(setOrders(orders));
       }
     }
@@ -29,7 +28,7 @@ export default function Orders() {
 
   async function changeStatus(orderID, status) {
     const orders = await setOrderStatusAPI(orderID, status, navigate);
-    if (orders != null) {
+    if (orders !== null) {
       dispatch(setOrders(orders));
             
     }
@@ -38,7 +37,7 @@ export default function Orders() {
   return (
     <div className={styles.container}>
       <div className={styles.header}>
-        {userRole == "admin" && <ReportButton/>}
+        {userRole === "admin" && <ReportButton/>}
         <p className={styles.title}>Перечень заказов:</p>
       </div>
       {orders.map(item =>

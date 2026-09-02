@@ -20,19 +20,19 @@ export default function Item({good}) {
 
   const addToCart = async function(itemId) {
     const resultCart = await addToCartAPI(itemId, navigate);
-    if (resultCart != null) {
+    if (resultCart !== null) {
       dispatch(setCart({cart:resultCart}));
     }
   };
   const addToFavs = async function(itemId) {
     const resultFavs = await addToFavsAPI(itemId, navigate);
-    if (resultFavs != null) {
+    if (resultFavs !== null) {
       dispatch(setFavs(resultFavs)); 
     }
   };
   const removeFromFavs = async function(itemId) {
     const resultFavs = await removeFromFavsAPI(itemId, navigate);
-    if (resultFavs != null) {
+    if (resultFavs !== null) {
       dispatch(setFavs(resultFavs)); 
     }
   };

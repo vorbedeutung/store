@@ -26,7 +26,7 @@ export async function customFetch(href, method = "GET", body, navigate = null) {
       )
     );
   } catch (err) {
-    if (navigate != null) {
+    if (navigate !== null) {
       navigate("/auth");
     }
     return null;

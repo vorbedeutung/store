@@ -29,7 +29,7 @@ export default function Catalogue() {
   useEffect(() => {
     async function getSetCatalogue() {
       const catalogue = await getCatalogueAPI(navigate);
-      if (catalogue != null) {
+      if (catalogue !== null) {
         dispatch(setCatalogue(catalogue));
       }
     }

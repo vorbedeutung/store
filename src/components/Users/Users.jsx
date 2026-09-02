@@ -14,7 +14,7 @@ export default function Users() {
   useEffect(() => {
     async function getSetUsers() {
       const users = await getUsersAPI(navigate);
-      if (users != null) {
+      if (users !== null) {
         dispatch(setUsers(users));
       }
     }

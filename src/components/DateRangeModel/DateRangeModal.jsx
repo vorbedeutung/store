@@ -22,8 +22,9 @@ export const DateRangeModal = ({ isOpen, onClose, onApply }) => {
         <h3>Выберите диапазон дат</h3>
         <form onSubmit={handleSubmit}>
           <div className={styles.formGroup}>
-            <label>Начальная дата:</label>
+            <label htmlFor="startDatea">Начальная дата:</label>
             <input
+              id="startDate"
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
@@ -31,8 +32,9 @@ export const DateRangeModal = ({ isOpen, onClose, onApply }) => {
             />
           </div>
           <div className={styles.formGroup}>
-            <label>Конечная дата:</label>
+            <label htmlFor="endDate">Конечная дата:</label>
             <input
+              id="endDate"
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
