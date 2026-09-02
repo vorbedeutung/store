@@ -24,6 +24,10 @@ function getStatusTag(status) {
     case 3:{
       statusClass = styles.cancelled;
       break;
+    }
+    default:{
+      statusClass = styles.pending;
+      break;
     }}
 
   return <span className={statusClass}>{text}</span>;
@@ -43,6 +47,9 @@ function getStatusText(status) {
     case 3:{
       return "Отменён";
     }
+    default:{
+      return "Неизвестен";
+    }
   }
 }
 
@@ -53,7 +60,7 @@ export default function Order(props) {
     if (role === "admin") {
       selectRef.current.value = props.order.status;
     }
-  }, []);
+  }, [role, props.order.status]);
 
   return <div className={styles.container}>
     <div className={styles.title}>

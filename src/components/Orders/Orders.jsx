@@ -24,7 +24,7 @@ export default function Orders() {
     }
     getSetOrders();
   },
-  [userRole]);
+  [userRole, dispatch, navigate]);
 
   async function changeStatus(orderID, status) {
     const orders = await setOrderStatusAPI(orderID, status, navigate);

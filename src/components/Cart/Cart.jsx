@@ -22,12 +22,12 @@ export default function Cart() {
     if (!profileID) {
       navigate("/auth");
     }
-  }, []);
+  }, [profileID, navigate]);
     
   const dispatch = useDispatch();
 
   const cartSize = cartItems.reduce((acc, item) => acc + item.num, 0);
-  const cartPrice = cartItems.reduce((acc, item) => acc + catalogueItems.find(catItem => catItem._id===item._id).price*item.num, 0);
+  const cartPrice = cartItems.reduce((acc, item) => acc + (catalogueItems.find(catItem => catItem._id===item._id)?.price ?? 0)*item.num, 0);
 
   const favs = useSelector(state => state.profile.favs);
   const favItems = catalogueItems.filter(item => favs.includes(item._id));
@@ -51,8 +51,11 @@ export default function Cart() {
         {cartItems.length>0
           ?cartItems.map(
             item => {
-              const catalogueItem = catalogueItems.find(catItem => catItem._id === item._id); 
-              return <Item key={item._id} good={catalogueItem} quantity={cartItems.find(cartItem => cartItem._id === item._id).num} />;
+              const catalogueItem = catalogueItems.find(catItem => catItem._id === item._id);
+              if (!catalogueItem) {
+                return null;
+              }
+              return <Item key={item._id} good={catalogueItem} quantity={item.num} />;
             }
           )
                     

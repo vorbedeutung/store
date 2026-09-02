@@ -12,10 +12,18 @@ import {addReview, getItem as getItemAPI} from "../../APIHandlers/CatalogueAPI";
 import Review from "./Review/Review";
 import { faStar } from "@fortawesome/free-solid-svg-icons";
 
+function pressToClick(fn) {
+  return (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
+
 export default function ItemCard() {
   const params = useParams();
   const navigate = useNavigate();
-  //const catalogue = useSelector(state => state.catalogue.items)
   const cart = useSelector(state => state.profile.cart);
   const favs = useSelector(state => state.profile.favs);
 
@@ -26,24 +34,17 @@ export default function ItemCard() {
   const [newReviewRating, setNewReviewRating] = useState(0);
   const user = useSelector(state => state.profile.role);
 
-  console.log(user);
   const submitReview = async () => {
     if (!user) {
-      navigate("/login");
+      navigate("/auth");
       return;
     }
-  
-    try {
-      const response = await addReview(params.ItemID, newReviewText, newReviewRating, navigate);
-      console.log(response);
-      const updatedItem = await getItemAPI(params.ItemID);
-      setItem(updatedItem);
-      setNewReviewText("");
-      setNewReviewRating(0);
-        
-    } catch (error) {
-      console.error("Error submitting review:", error);
-    }
+
+    await addReview(params.ItemID, newReviewText, newReviewRating, navigate);
+    const updatedItem = await getItemAPI(params.ItemID);
+    setItem(updatedItem);
+    setNewReviewText("");
+    setNewReviewRating(0);
   };
 
   useEffect(() => {
@@ -52,13 +53,10 @@ export default function ItemCard() {
       setItem(newItem);
     }
     getItem();
-  },
-  []);
-  const quantity = cart.find(cartItem => cartItem._id === item._id)?.num ?? 0;
+  }, [params.ItemID]);
+  const quantity = cart.find(cartItem => cartItem._id === item?._id)?.num ?? 0;
 
   const [isDescOpen, setIsDescOpen] = useState(false);
-  // eslint-disable-next-line no-unused-vars
-  //let [reviews, setReviews] = useState([])
 
   const dispatch = useDispatch();
 
@@ -89,10 +87,22 @@ export default function ItemCard() {
       dispatch(setFavs(resultFavs));
     }
   };
+
+  const toggleFav = () => {
+    if (!item) {
+      return;
+    }
+    if (favs.includes(item._id)) {
+      removeFromFavs(item._id);
+    } else {
+      addToFavs(item._id);
+    }
+  };
+
   return (
     <>
       <div className={styles.container}>
-        <img className={styles.img} src={item?.img ?? defImg} />
+        <img className={styles.img} src={item?.img ?? defImg} alt={item?.title ?? ""} />
         <div className={styles.data}>
           <p className={styles.itemTitle}>{item?.title}</p>
           <p className={styles.price}>{item?.price?.toLocaleString()+" руб."}</p>
@@ -101,14 +111,14 @@ export default function ItemCard() {
           <div className={styles.cartInfo} />
           <div className={styles.actions}>
             <div className={styles.cartActions}>
-              <button className={styles.action} onClick={() => removeOneFromCart(item._id)}>-</button>
+              <button className={styles.action} onClick={() => item && removeOneFromCart(item._id)}>-</button>
                         
               <button className={styles.cart}><Link to="/cart">В корзине {quantity} шт <br />Перейти</Link></button>
                         
-              <button className={styles.action} onClick={() => addToCart(item._id)}>+</button>
+              <button className={styles.action} onClick={() => item && addToCart(item._id)}>+</button>
             </div>
-            <div className={styles.fav} onClick={() => { !favs.includes(item._id) ? addToFavs(item._id) : removeFromFavs(item._id); }}>
-              <svg className={favs.includes(item?._id ?? "1") ? [styles.heartActive, styles.heart].join(" ") : styles.heart} viewBox="0 0 300 300">
+            <div className={styles.fav} role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
+              <svg className={favs.includes(item?._id ?? "") ? [styles.heartActive, styles.heart].join(" ") : styles.heart} viewBox="0 0 300 300">
                 <rect width="100%" height="100%" />
                 <g >
                   <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
@@ -116,7 +126,7 @@ export default function ItemCard() {
               </svg>
             </div>
           </div>
-          <div className={styles.desc} onClick={() => { setIsDescOpen(!isDescOpen); }}>
+          <div className={styles.desc} role="button" tabIndex={0} onClick={() => { setIsDescOpen(!isDescOpen); }} onKeyDown={pressToClick(() => setIsDescOpen(!isDescOpen))}>
             <div className={styles.descHeader}>
               <div className={styles.descTitle}>Описание</div>
               <div className={isDescOpen ? styles.arrowUp:styles.arrow}><FontAwesomeIcon icon="fas fa-chevron-down" /></div>
@@ -137,7 +147,10 @@ export default function ItemCard() {
                     key={star}
                     icon={faStar}
                     className={star <= newReviewRating ? styles.starActive : styles.star}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setNewReviewRating(star)}
+                    onKeyDown={pressToClick(() => setNewReviewRating(star))}
                   />
                 ))}
               </div>

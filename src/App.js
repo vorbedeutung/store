@@ -38,7 +38,7 @@ function App() {
       }
     }
     getSetMe();
-  }, []);
+  }, [dispatch]);
   return (
     <div className="App">
       <Header />

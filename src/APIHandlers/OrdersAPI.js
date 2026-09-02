@@ -23,16 +23,6 @@ export async function addOrder(cart, userID, navigate) {
   );
 }
 
-export async function deleteOrder(itemID, navigate) {
-  return await customFetch("orders",
-    "DELETE",
-    {
-      _id: itemID
-    },
-    navigate
-  );
-}
-
 export async function setOrderStatus(orderID, status, navigate) {
   return await customFetch("orders",
     "PUT",

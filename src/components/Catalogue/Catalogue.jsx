@@ -7,7 +7,6 @@ import ActiveItem from "./Item/ActiveItem/ActiveItem";
 import Item from "./Item/Item";
 import styles from "./Catalogue.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import ReportButton from "../ReportButton/ReportButton";
 export default function Catalogue() {
   const catalogue = useSelector(state => state.catalogue.items);
   const cart = useSelector(state => state.profile.cart);
@@ -34,7 +33,7 @@ export default function Catalogue() {
       }
     }
     getSetCatalogue();
-  }, []);
+  }, [dispatch, navigate]);
 
   // Получение уникальных категорий
   const allCategories = useMemo(() => 

@@ -6,7 +6,7 @@ export default function Item(props) {
   return (
     <div className={styles.item}>
       <div className={styles.description}>
-        <img src={props.item.img ?? defImg} />
+        <img src={props.item.img ?? defImg} alt={props.item.title} />
         <div className={styles.text}>
           <Link
             className={styles.link}

@@ -1,16 +1,20 @@
 import { render, screen } from "@testing-library/react";
+import { Provider } from "react-redux";
+import { BrowserRouter } from "react-router-dom";
 
+import { store } from "./store/store";
 import App from "./App";
 
+test("renders the store header", () => {
+  render(
+    <Provider store={store}>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </Provider>
+  );
 
-
-test("renders learn react link", () => {
-
-  render(<App />);
-
-  const linkElement = screen.getByText(/learn react/i);
-
-  expect(linkElement).toBeInTheDocument();
-
+  const storeLogos = screen.getAllByText("Store");
+  expect(storeLogos.length).toBeGreaterThan(0);
 });
 

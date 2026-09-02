@@ -26,7 +26,8 @@ export async function removeOneFromCart(itemId, navigate) {
 export async function clearCart(navigate) {
   return await customFetch(
     "cart", 
-    "DELETE", 
+    "DELETE",
+    undefined,
     navigate
   );
 }

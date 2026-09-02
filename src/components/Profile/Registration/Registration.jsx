@@ -24,7 +24,7 @@ export default function Registration() {
     })
       .then(res => {
         if (res.status === 401) {
-          throw "Введённый логин уже занят";
+          throw new Error("Введённый логин уже занят");
         } else if (res.status === 201) {
           navigate("/auth");
         } else {
@@ -32,7 +32,7 @@ export default function Registration() {
         }
       })
       .catch(error => {
-        setErrorText(error);
+        setErrorText(error.message);
       });
   }
  

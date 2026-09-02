@@ -15,6 +15,15 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/fontawesome-free-solid";
 import { Link, useNavigate } from "react-router-dom";
 
+function pressToClick(fn) {
+  return (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
+
 export default function Item(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -48,10 +57,18 @@ export default function Item(props) {
     }
   };
 
+  const toggleFav = () => {
+    if (favs.includes(props.good._id)) {
+      removeFromFavs(props.good._id);
+    } else {
+      addToFavs(props.good._id);
+    }
+  };
+
   return (
     <div className={styles.item}>
       <div className={styles.description}>
-        <img src={props.good.img ?? defImg} />
+        <img src={props.good.img ?? defImg} alt={props.good.title} />
         <div className={styles.text}>
           <Link
             className={styles.link}
@@ -72,14 +89,20 @@ export default function Item(props) {
           <div className={styles.quantity}>
             <div
               className={styles.plus}
+              role="button"
+              tabIndex={0}
               onClick={() => removeOneFromCart(props.good._id)}
+              onKeyDown={pressToClick(() => removeOneFromCart(props.good._id))}
             >
                             -
             </div>
             {props.quantity}
             <div
               className={styles.plus}
+              role="button"
+              tabIndex={0}
               onClick={() => addToCart(props.good._id)}
+              onKeyDown={pressToClick(() => addToCart(props.good._id))}
             >
                             +
             </div>
@@ -99,11 +122,10 @@ export default function Item(props) {
           >
             <rect width="100%" height="100%" />
             <g
-              onClick={() => {
-                favs.includes(props.good._id)
-                  ? removeFromFavs(props.good._id)
-                  : addToFavs(props.good._id);
-              }}
+              role="button"
+              tabIndex={0}
+              onClick={toggleFav}
+              onKeyDown={pressToClick(toggleFav)}
             >
               <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
             </g>
@@ -111,7 +133,10 @@ export default function Item(props) {
         </div>
         <FontAwesomeIcon
           icon={faTrash}
+          role="button"
+          tabIndex={0}
           onClick={() => dispatch(clearItem(props.good))}
+          onKeyDown={pressToClick(() => dispatch(clearItem(props.good)))}
         />
       </div>
     </div>

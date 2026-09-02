@@ -12,6 +12,15 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons/faTrash";
 import {setCatalogue } from "../../../store/CatalogueSlice";
 import { deleteFromCatalogue as deleteFromCatalogueAPI } from "../../../APIHandlers/CatalogueAPI";
 
+function pressToClick(fn) {
+  return (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
+
 export default function Item(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -56,10 +65,18 @@ export default function Item(props) {
     }
   };
 
+  const toggleFav = () => {
+    if (favs.includes(props.item._id)) {
+      removeFromFavs(props.item._id);
+    } else {
+      addToFavs(props.item._id);
+    }
+  };
+
   return (
     <div className={styles.item}>
       <div className={styles.description}>
-        <img src={props.item.img ?? defImg} />
+        <img src={props.item.img ?? defImg} alt={props.item.title} />
 
         <div className={ styles.text}>
           <Link className={styles.link} to={`/ItemCard/${props.item._id}`}>{props.item.title}</Link>
@@ -71,26 +88,26 @@ export default function Item(props) {
         <div className={styles.actions}>
           {profile.role === "moder"?
             <>
-              <FontAwesomeIcon className={styles.edit} icon={faEdit} onClick={() => props.setActiveItem(props.item._id)}/>
-              <FontAwesomeIcon className={styles.clear} icon={faTrash} onClick={() => deleteItemFromCatalogue(props.item._id)}/>
+              <FontAwesomeIcon className={styles.edit} icon={faEdit} role="button" tabIndex={0} onClick={() => props.setActiveItem(props.item._id)} onKeyDown={pressToClick(() => props.setActiveItem(props.item._id))}/>
+              <FontAwesomeIcon className={styles.clear} icon={faTrash} role="button" tabIndex={0} onClick={() => deleteItemFromCatalogue(props.item._id)} onKeyDown={pressToClick(() => deleteItemFromCatalogue(props.item._id))}/>
             </>:
             <>
               <div className={styles.quantity}>
-                <div className={styles.plus} onClick={() => removeOneFromCart(props.item._id)}>-</div>
+                <div className={styles.plus} role="button" tabIndex={0} onClick={() => removeOneFromCart(props.item._id)} onKeyDown={pressToClick(() => removeOneFromCart(props.item._id))}>-</div>
                 {props.quantity}
-                <div className={styles.plus} onClick={() => addToCart(props.item._id)}>+</div>
+                <div className={styles.plus} role="button" tabIndex={0} onClick={() => addToCart(props.item._id)} onKeyDown={pressToClick(() => addToCart(props.item._id))}>+</div>
               </div>
                             
               <svg className={favs.includes(props.item._id) ? [styles.heartActive, styles.heart].join(" ") : styles.heart} viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
                 <rect width="100%" height="100%" />
-                <g onClick={() => {favs.includes(props.item._id)?removeFromFavs(props.item._id):addToFavs(props.item._id);}}>
+                <g role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
                   <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
                 </g>
               </svg>
             </>
           }
         </div>  
-        {profile.role === "moder"?"":<FontAwesomeIcon icon={faTrash} onClick={() => dispatch(clearItem(props.item))} />}
+        {profile.role === "moder"?"":<FontAwesomeIcon icon={faTrash} role="button" tabIndex={0} onClick={() => dispatch(clearItem(props.item))} onKeyDown={pressToClick(() => dispatch(clearItem(props.item)))} />}
       </div>
     </div>
   );

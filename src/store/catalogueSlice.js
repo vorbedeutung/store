@@ -1,5 +1,4 @@
 import { createSlice } from "@reduxjs/toolkit";
-// import { act } from "@testing-library/react"
 
 const initialState = {
   items: []
@@ -12,9 +11,6 @@ const catalogueSlice = createSlice({
     addToCatalogue: (state, action) => {
       state.items.unshift(action.payload);
     },
-    clearCatalogue: (state) => {
-      state.items = [];
-    },
     setCatalogue: (state, action) => {
       state.items = action.payload;
     },
@@ -24,5 +20,5 @@ const catalogueSlice = createSlice({
   }
 });
 
-export const {setCatalogue, clearCatalogue, addToCatalogue, deleteFromCatalogue} = catalogueSlice.actions;
+export const { setCatalogue, addToCatalogue, deleteFromCatalogue } = catalogueSlice.actions;
 export default catalogueSlice.reducer;

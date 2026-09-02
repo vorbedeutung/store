@@ -1,6 +1,5 @@
-import { Document, Paragraph, TextRun, HeadingLevel, Packer, TableCell, Table, TableRow, WidthType  } from "docx";
+import { Document, Paragraph, HeadingLevel, Packer, TableCell, Table, TableRow, WidthType  } from "docx";
 import { saveAs } from "file-saver";
-import { useSelector } from "react-redux";
 import { faFileWord } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import styles from "./ReportButton.module.css";
@@ -9,61 +8,20 @@ import { useState } from "react";
 import { DateRangeModal } from "../DateRangeModel/DateRangeModal";
 
 export default function ReportButton() {
-  const user = useSelector(state => state.profile.user);
-
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [dateRange, setDateRange] = useState(null);
 
   const handleGenerateReport = () => {
     setIsModalOpen(true);
   };
 
   const handleApplyDateRange = async (range) => {
-    setDateRange(range);
-    try {
-      const reportData = await generateReport(range);
+    const reportData = await generateReport(range);
+    if (reportData) {
       createDocx(reportData, range);
-    } catch (error) {
-      console.error("Error generating report:", error);
     }
   };
 
-  // const handleGenerateReport = async () => {
-  //     try {
-  //         const reportData = await generateReport()
-  //         createDocx(reportData)
-  //     } catch (error) {
-  //         console.error("Error generating report:", error)
-  //     }
-  // }
-
   const createDocx = async (data, range) => {
-    // Подготовка данных для таблицы
-    const tableRows = data.map(item => [
-      new Paragraph({
-        children: [new TextRun({ text: item.title, size: 22 })],
-      }),
-      new Paragraph({
-        children: [new TextRun({ text: item.sold.toString(), size: 22 })],
-        alignment: "right"
-      }),
-      new Paragraph({
-        children: [new TextRun({ text: item.inCarts.toString(), size: 22 })],
-        alignment: "right"
-      }),
-      new Paragraph({
-        children: [new TextRun({ text: item.inFavorites.toString(), size: 22 })],
-        alignment: "right"
-      }),
-      new Paragraph({
-        children: [new TextRun({ 
-          text: `${(item.sold * item.price).toLocaleString("ru-RU")} RUB.`, 
-          size: 22 
-        })],
-        alignment: "right"
-      })
-    ]);
-
     // Итоговые значения
     const totalSold = data.reduce((acc, item) => acc + item.sold, 0);
     const totalRevenue = data.reduce((acc, item) => acc + (item.sold * item.price), 0);

@@ -10,6 +10,15 @@ import { faCartPlus } from "@fortawesome/fontawesome-free-solid";
 import styles from "./Item.module.css";
 import defImg from "./../../../../img/default.png";
 
+function pressToClick(fn) {
+  return (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fn();
+    }
+  };
+}
+
 
 export default function Item({good}) {
 
@@ -36,6 +45,14 @@ export default function Item({good}) {
       dispatch(setFavs(resultFavs)); 
     }
   };
+
+  const toggleFav = () => {
+    if (favs.includes(good._id)) {
+      removeFromFavs(good._id);
+    } else {
+      addToFavs(good._id);
+    }
+  };
     
   const quantity = items.find(item => item._id === good._id)?.num ?? 0;
   return <div className={styles.item}>
@@ -43,7 +60,7 @@ export default function Item({good}) {
     <Link className={styles.link} to={`/ItemCard/${good._id}`}>{good.title}</Link>
     <div className={styles.buyBlock}>
       <div className={styles.price}>{good.price.toLocaleString()}</div>
-      <div className={styles.cart} onClick={() => { addToCart(good._id);}}>
+      <div className={styles.cart} role="button" tabIndex={0} onClick={() => { addToCart(good._id);}} onKeyDown={pressToClick(() => addToCart(good._id))}>
         {quantity === 0 ? <FontAwesomeIcon icon={faCartPlus} /> : "+1"}
       </div>
       {quantity !== 0 ? <div className={styles.quantity}>{quantity}</div> : ""}
@@ -51,7 +68,7 @@ export default function Item({good}) {
         
     <svg className={favs.includes(good._id)?[styles.heartActive, styles.heart].join(" "):styles.heart} viewBox="0 0 242 200" xmlns="http://www.w3.org/2000/svg">
       <rect width="100%" height="100%" />
-      <g onClick={() => {favs.includes(good._id)?removeFromFavs(good._id):addToFavs(good._id);}}>
+      <g role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
         <path d="m127.3 66.43c29.167-83.675 143.44 0 0 107.58-143.44-107.58-29.167-191.26 0-107.58z"/>
       </g>
     </svg>

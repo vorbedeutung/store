@@ -30,14 +30,27 @@ export default class Slider extends Component {
       setTimeout(() => { this.throttleFlag = false; }, 500);
     }
   }
+
   render() {
     return (<div className={styles.container}>
-      <div ref={this.wrapper} className={styles.wrapper} onClick={() => this.rotateForward()}>
-        <img src={pict1} />
-        <img src={pict2} />
-        <img src={pict3} />
-        <img src={pict4} />
-        <img src={pict5} />
+      <div
+        ref={this.wrapper}
+        className={styles.wrapper}
+        role="button"
+        tabIndex={0}
+        onClick={() => this.rotateForward()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            this.rotateForward();
+          }
+        }}
+      >
+        <img src={pict1} alt="" />
+        <img src={pict2} alt="" />
+        <img src={pict3} alt="" />
+        <img src={pict4} alt="" />
+        <img src={pict5} alt="" />
       </div>
     </div>);
   }

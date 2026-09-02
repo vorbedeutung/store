@@ -1,6 +1,5 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-// eslint-disable-next-line no-unused-vars
-import { faBars, faSearch, faUser, faChartBar, faCartArrowDown, faUsers, faBoxes, faClipboardList } from "@fortawesome/fontawesome-free-solid";
+import { faUser, faCartArrowDown, faUsers, faBoxes, faClipboardList } from "@fortawesome/fontawesome-free-solid";
 
 import { useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -14,7 +13,6 @@ export default function Header() {
   return (
     <header className={styles.header}>
       <div>
-        {/* <FontAwesomeIcon icon={faBars} size="xl" /> Menu */}
                 Computer<br/>
                 Components
       </div>
@@ -38,12 +36,9 @@ export default function Header() {
         <Link to="orders">
           <FontAwesomeIcon icon={faClipboardList} size="xl" />
         </Link>
-        {/* <FontAwesomeIcon icon={faSearch} size="xl" /> */}
         <Link to="auth">
           <FontAwesomeIcon icon={faUser} size="xl" />
         </Link>
-                
-        {/* <FontAwesomeIcon icon={faChartBar} size="xl" /> */}
         <Link to="cart">
           <FontAwesomeIcon icon={faCartArrowDown} size="xl" />
         </Link>

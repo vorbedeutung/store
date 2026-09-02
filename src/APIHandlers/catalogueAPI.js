@@ -23,8 +23,7 @@ export async function updateCatalogue(editedItem, navigate) {
     navigate
   );
 }
-export async function generateReport(navigate, dateRange=null) {
-
+export async function generateReport(dateRange = null) {
   let params = "";
   if (dateRange) {
     params = new URLSearchParams({
@@ -32,13 +31,8 @@ export async function generateReport(navigate, dateRange=null) {
       endDate: dateRange.endDate
     });
   }
-    
-  return await customFetch(
-    "report" + `?${params.toString()}`,
-    "GET",
-    null,
-    navigate
-  );
+
+  return await customFetch(`report?${params.toString()}`, "GET");
 }
 
 export async function addToCatalogue(newItem, navigate) {

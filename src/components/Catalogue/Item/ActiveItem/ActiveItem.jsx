@@ -92,6 +92,7 @@ export default function ActiveItem(props) {
         <img
           className={styles.img}
           src={props.item.img ?? defImg}
+          alt={props.item.title}
         />
         <div className={styles.text}>
                     Название:{" "}

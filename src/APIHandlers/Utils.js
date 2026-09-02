@@ -1,9 +1,9 @@
 async function checkResForErrors(promise) {
   return promise.then(res => {
     if (res.status === 401) {
-      throw "Not authorized";
+      throw new Error("Not authorized");
     } else if (res.status === 403) {
-      throw "Not enough rights";
+      throw new Error("Not enough rights");
     }
     else {
       return res.json();

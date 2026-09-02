@@ -101,22 +101,42 @@ module.exports = class DAO {
   }
 
 
-  // DAO.js
+  // заказы хранят дату строкой "д.м.гггг", а на вход приходят Date — приводим
+  // и те, и другие к числу (UTC-дню) и фильтруем в памяти
+  toDayNumber(value) {
+    const parts = String(value).split(".").map(Number);
+    const date = parts.length === 3
+      ? new Date(parts[2], parts[1] - 1, parts[0])
+      : new Date(value);
+    if (Number.isNaN(date.getTime())) {
+      return null;
+    }
+    return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  }
+
   async generateSalesReport({ startDate, endDate } = {}) {
     const catalogue = await this.getCatalogue();
     const users = await this.db.collection("users").find().toArray();
 
-    // Добавляем фильтрацию по дате для заказов
-    const ordersQuery = {};
+    let orders = await this.db.collection("orders").find().toArray();
+
     if (startDate || endDate) {
-      ordersQuery.date = {};
-      if (startDate) {ordersQuery.date.$gte = startDate;}
-      if (endDate) {ordersQuery.date.$lte = endDate;}
+      const startDay = startDate ? this.toDayNumber(startDate) : null;
+      const endDay = endDate ? this.toDayNumber(endDate) : null;
+      orders = orders.filter((order) => {
+        const orderDay = this.toDayNumber(order.date);
+        if (orderDay === null) {
+          return false;
+        }
+        if (startDay !== null && orderDay < startDay) {
+          return false;
+        }
+        if (endDay !== null && orderDay > endDay) {
+          return false;
+        }
+        return true;
+      });
     }
-  
-    const orders = await this.db.collection("orders")
-      .find(ordersQuery)
-      .toArray();
   
     const report = await Promise.all(catalogue.map(async item => {
       const sold = orders.reduce((acc, order) => {
@@ -125,7 +145,7 @@ module.exports = class DAO {
       }, 0);
   
       const inCarts = users.filter(user => 
-        user.cart.some(cartItem => cartItem._id.equals(item._id))
+        (user.cart || []).some(cartItem => cartItem._id.equals(item._id))
       ).length;
   
       const inFavorites = users.filter(user => 

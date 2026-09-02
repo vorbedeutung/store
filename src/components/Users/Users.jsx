@@ -20,7 +20,7 @@ export default function Users() {
     }
     getSetUsers();
   },
-  []);
+  [dispatch, navigate]);
   return (
     <div className={styles.container}>
       <p className={styles.title}>Пользователи системы:</p>

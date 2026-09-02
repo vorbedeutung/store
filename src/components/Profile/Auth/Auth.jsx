@@ -29,9 +29,9 @@ export default function Auth() {
     })
       .then(res => {
         if (res.status === 401) {
-          throw "Пароль и/или логин введен(ы) неверно";
+          throw new Error("Пароль и/или логин введен(ы) неверно");
         } else if (res.status === 403) {
-          throw "Аккаунт заблокирован";
+          throw new Error("Аккаунт заблокирован");
         } else {
           return res;
         }
@@ -48,7 +48,7 @@ export default function Auth() {
         navigate("/");
       })
       .catch(error => {
-        setErrorText(error);
+        setErrorText(error.message);
       }
       );
   }

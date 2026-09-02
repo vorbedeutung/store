@@ -56,8 +56,9 @@ app.post("/auth", async(req, res) => {
           _id: user._id,
           name: user.name,
           role: user.role,
-          cart: user.cart,
-          favorites: user.favorites
+          cart: user.cart ?? [],
+          favs: user.favorites ?? user.favs ?? [],
+          favorites: user.favorites ?? user.favs ?? []
         });
       }
     });
@@ -88,7 +89,7 @@ app.get("/recommendations", async (req, res) => {
     const decoded = jwt.verify(token, process.env.TOKEN_SECRET);
     req.body.user = decoded;
   } catch (e) {
-    console.log(e);
+    
   }
   const login = req.body.user?.login;
   if (!login) {
@@ -169,7 +170,6 @@ app.delete("/cart", async (req, res) => {
   res.json(cart);
 });
 
-// server.js
 app.get("/report", roleFilter("admin"), async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
@@ -299,7 +299,6 @@ app.get("/users/me", async (req, res) => {
   const user = await DAO.getUserByLogin(login);
   res.json(user);
 });
-// Добавить в routes после app.get("/catalogue/:itemId", ...)
 app.post("/catalogue/:itemId/reviews", async (req, res) => {
   try {
     const token = req.cookies[process.env.TOKEN_NAME];
