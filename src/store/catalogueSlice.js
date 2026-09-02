@@ -19,7 +19,7 @@ const catalogueSlice = createSlice({
       state.items = action.payload;
     },
     deleteFromCatalogue: (state, action) => {
-      state.items = state.items.filter(item => item._id != action.payload);
+      state.items = state.items.filter(item => item._id !== action.payload);
     }
   }
 });
