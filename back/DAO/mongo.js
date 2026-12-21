@@ -101,6 +101,31 @@ module.exports = class DAO {
   }
 
 
+  // журнал событий для рекомендаций: view / fav / cart_add / order / review.
+  // Логирование не должно ломать основной сценарий — ошибки гасим внутри.
+  async logInteraction(userLogin, itemID, type) {
+    if (!userLogin || !itemID) {
+      return;
+    }
+    try {
+      const users = this.db.collection("users");
+      const user = await users.findOne({ login: userLogin });
+      if (!user) {
+        return;
+      }
+      const itemObjectId = ObjectId.createFromHexString(itemID);
+      await this.db.collection("interactions").insertOne({
+        user: user._id,
+        item: itemObjectId,
+        type: type,
+        createdAt: new Date()
+      });
+    } catch (err) {
+      console.error("logInteraction failed:", err.message);
+    }
+  }
+
+
   // заказы хранят дату строкой "д.м.гггг", а на вход приходят Date — приводим
   // и те, и другие к числу (UTC-дню) и фильтруем в памяти
   toDayNumber(value) {

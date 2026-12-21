@@ -111,7 +111,19 @@ app.get("/catalogue", async (req, res) => {
 });
 
 app.get("/catalogue/:itemId", async (req, res) => {
+  // путь публичный, но токен декодируем опционально:
+  // по нему getItem обновляет favCategories, а мы пишем событие "view" в журнал
+  req.body = req.body || {};
+  try {
+    const token = req.cookies[process.env.TOKEN_NAME];
+    req.body.user = jwt.verify(token, process.env.TOKEN_SECRET);
+  } catch (err) {
+    // анонимный просмотр — события нет
+  }
   const result = await DAO.getItem(req.params.itemId, req.body.user?.login);
+  if (req.body.user?.login) {
+    await DAO.logInteraction(req.body.user.login, req.params.itemId, "view");
+  }
   res.json(result);
 });
 
@@ -157,6 +169,7 @@ app.put("/cart", async (req, res) => {
   const addMode = req.body.toAdd;
   if (addMode) {
     await DAO.addToCart(req.body.user.login, itemID);
+    await DAO.logInteraction(req.body.user.login, itemID, "cart_add");
   } else {
     await DAO.removeOneFromCart(req.body.user.login, itemID);
   }
@@ -189,6 +202,7 @@ app.put("/favs", async (req, res) => {
   const addMode = req.body.toAdd;
   if (addMode) {
     await DAO.addToFavs(req.body.user.login, itemID);
+    await DAO.logInteraction(req.body.user.login, itemID, "fav");
   } else {
     await DAO.removeFromFavs(req.body.user.login, itemID);
   }
@@ -262,6 +276,10 @@ app.post("/orders", async (req, res) => {
 
   await DAO.addOrder(cart, userID, currentDate);
 
+  for (const cartItem of cart) {
+    await DAO.logInteraction(req.body.user.login, cartItem._id, "order");
+  }
+
   const orders = await DAO.getOrders();
   for (let i = 0; i < orders.length; i++) {
     const fullUser = await DAO.getUserByID(orders[i].user);
@@ -316,6 +334,7 @@ app.post("/catalogue/:itemId/reviews", async (req, res) => {
       req.params.itemId,
       review
     );
+    await DAO.logInteraction(decoded.login, req.params.itemId, "review");
     res.json(item);
   } catch (error) {
     console.error("Error adding review:", error);

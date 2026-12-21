@@ -33,3 +33,14 @@ yarn-error.log*
 !/backPG/public/.gitkeep
 
 /PROJECT_GUIDE.md
+
+# Local machine-learning environment and generated output
+/ml/.venv/
+/ml/__pycache__/
+/ml/*.log
+/ml/*.done
+/ml/metrics.json
+
+# Local backend data-generation output
+/back/*.log
+/back/*.done.txt
