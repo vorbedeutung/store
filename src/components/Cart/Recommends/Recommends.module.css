@@ -22,6 +22,15 @@
 .arrows > *:hover {
     color: black;
 }
+.arrows .arrowDisabled {
+    color: #ccc;
+    cursor: default;
+    pointer-events: none;
+}
+.empty {
+    color: #5c5c5c;
+    margin: 10px 0;
+}
 .slider {
     width: 100%;
     overflow-x: hidden;

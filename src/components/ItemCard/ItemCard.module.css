@@ -17,6 +17,33 @@
     font-size: 28px;
     margin-bottom: 5px;
 }
+.categories {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 12px;
+}
+.categoriesTitle {
+    font-size: 14px;
+    color: #5c5c5c;
+}
+.categoryList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.category {
+    padding: 3px 8px;
+    border: 1px solid #c3c3c3;
+    border-radius: 12px;
+    background: #f5f5f5;
+    color: #333;
+    font-size: 13px;
+}
 .price {
     font-size: 32px;
     font-weight: bold;
@@ -190,4 +217,18 @@
   .submitReviewButton:disabled {
     background-color: #cccccc;
     cursor: not-allowed;
+  }
+  .similar {
+    width: 100%;
+    max-width: 1000px;
+    margin: 40px auto 0;
+  }
+  .similarTitle {
+    font-size: 25px;
+    margin-bottom: 15px;
+  }
+  .similarItems {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 0;
   }

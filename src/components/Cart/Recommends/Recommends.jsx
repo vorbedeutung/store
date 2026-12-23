@@ -3,52 +3,64 @@ import styles from "./Recommends.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
-import { Component, createRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Item from "./../../MainPage/Catalogue/Item/Item";
-export default class Recommends extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {};
-    this.slider = createRef();
-    this.index = 0;
-  }
-  rotateForward() {
-    if (this.index + 4 < this.props.favItems.length) {
-      this.index++;
-      this.slider.current.style.transform = `translateX(calc(${-this.index * 23}% - ${20 * this.index}px - 10px))`;
-    }
-  }
-  rotateBackward() {
-    if (this.index > 0) {
-      this.index--;
-      this.slider.current.style.transform = `translateX(calc(${-this.index * 23}% - ${20 * this.index}px - 10px))`;
-    }
-  }
 
-  render() {
-    return (
-      <div className={styles.container}>
-        <div className={styles.sliderText}>
-          <div>Может заинтересовать</div>
+const VISIBLE_ITEMS = 4;
+
+export default function Recommends({ items = [] }) {
+  const [index, setIndex] = useState(0);
+  const slider = useRef(null);
+  const maxIndex = Math.max(0, items.length - VISIBLE_ITEMS);
+
+  useEffect(() => {
+    setIndex(current => Math.min(current, maxIndex));
+  }, [maxIndex]);
+
+  useEffect(() => {
+    if (slider.current) {
+      slider.current.style.transform = `translateX(calc(${-index * 23}% - ${20 * index}px - 10px))`;
+    }
+  }, [index]);
+
+  const rotateBackward = () => {
+    setIndex(current => Math.max(0, current - 1));
+  };
+
+  const rotateForward = () => {
+    setIndex(current => Math.min(maxIndex, current + 1));
+  };
+
+  return (
+    <div className={styles.container}>
+      <div className={styles.sliderText}>
+        <div>Может заинтересовать</div>
+        {items.length > VISIBLE_ITEMS && (
           <div className={styles.arrows}>
             <FontAwesomeIcon
               icon={faArrowLeft}
-              onClick={this.rotateBackward.bind(this)}
+              className={index === 0 ? styles.arrowDisabled : undefined}
+              onClick={rotateBackward}
             />
             <FontAwesomeIcon
               icon={faArrowRight}
-              onClick={this.rotateForward.bind(this)}
+              className={index === maxIndex ? styles.arrowDisabled : undefined}
+              onClick={rotateForward}
             />
           </div>
-        </div>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className={styles.empty}>Пока нет рекомендаций</p>
+      ) : (
         <div className={styles.slider}>
-          <div ref={this.slider} className={styles.wrapper}>
-            {this.props.favItems.map((item) => (
+          <div ref={slider} className={styles.wrapper}>
+            {items.map((item) => (
               <Item key={item._id} good={item} />
             ))}
           </div>
         </div>
-      </div>
-    );
-  }
+      )}
+    </div>
+  );
 }

@@ -1,36 +1,76 @@
 import styles from "./Cart.module.css";
 import { useDispatch, useSelector } from "react-redux";
 import { addOrder as addOrderAPI } from "../../APIHandlers/OrdersAPI";
+import {
+  getCatalogue as getCatalogueAPI,
+  getRecommendations as getRecommendationsAPI
+} from "../../APIHandlers/CatalogueAPI";
 
 import Item from "./Item/Item";
 import Recommends from "./Recommends/Recommends";
 import { useNavigate } from "react-router-dom";
 import { clearCart as clearCartAPI} from "../../APIHandlers/CartAPI";
 import { setCart } from "../../store/ProfileSlice";
+import { setCatalogue } from "../../store/CatalogueSlice";
 import { setOrders } from "../../store/OrdersSlice";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 
-export default function Cart() {
+export default function Cart({ authReady = true }) {
   const cartItems = useSelector(state => state.profile.cart);
   const catalogueItems = useSelector(state => state.catalogue.items);
   const profileID = useSelector(state => state.profile._id);
+  const [recommendedItems, setRecommendedItems] = useState([]);
 
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   useEffect(() => {
-    if (!profileID) {
+    if (authReady && !profileID) {
       navigate("/auth");
     }
-  }, [profileID, navigate]);
-    
-  const dispatch = useDispatch();
+  }, [authReady, profileID, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    if (catalogueItems.length > 0) {
+      return undefined;
+    }
+    async function loadCatalogue() {
+      const catalogue = await getCatalogueAPI();
+      if (active && Array.isArray(catalogue)) {
+        dispatch(setCatalogue(catalogue));
+      }
+    }
+    loadCatalogue();
+    return () => {
+      active = false;
+    };
+  }, [catalogueItems.length, dispatch]);
+
+  const cartKey = cartItems.map(item => item._id).sort().join(",");
+
+  useEffect(() => {
+    let active = true;
+    if (!profileID) {
+      setRecommendedItems([]);
+      return undefined;
+    }
+    async function loadRecommendations() {
+      const recommendations = await getRecommendationsAPI(8);
+      if (!active) {
+        return;
+      }
+      setRecommendedItems(Array.isArray(recommendations) ? recommendations : []);
+    }
+    loadRecommendations();
+    return () => {
+      active = false;
+    };
+  }, [profileID, cartKey]);
 
   const cartSize = cartItems.reduce((acc, item) => acc + item.num, 0);
   const cartPrice = cartItems.reduce((acc, item) => acc + (catalogueItems.find(catItem => catItem._id===item._id)?.price ?? 0)*item.num, 0);
-
-  const favs = useSelector(state => state.profile.favs);
-  const favItems = catalogueItems.filter(item => favs.includes(item._id));
 
   async function checkout() {
     const orders = await addOrderAPI(cartItems, profileID, navigate);
@@ -92,7 +132,7 @@ export default function Cart() {
         </div>
       </div>
     </div>
-    <Recommends favItems={favItems} />
+    <Recommends items={recommendedItems} />
         
   </>);
 }

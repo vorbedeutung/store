@@ -51,4 +51,8 @@
     flex-wrap: wrap;
     justify-content: space-between;
 }
+.status {
+    margin: 20px 0;
+    color: #5c5c5c;
+}
 

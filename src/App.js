@@ -10,7 +10,7 @@ import Catalogue from "./components/Catalogue/Catalogue";
 import "./App.css";
 import { Routes, Route } from "react-router-dom";
 import { getMe } from "./APIHandlers/UsersAPI";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   setCart,
   setFavs,
@@ -25,9 +25,14 @@ import Orders from "./components/Orders/Orders";
 
 function App() {
   const dispatch = useDispatch();
+  const [authReady, setAuthReady] = useState(false);
   useEffect(() => {
+    let active = true;
     async function getSetMe() {
       const me = await getMe();
+      if (!active) {
+        return;
+      }
       if (me !== null) {
         dispatch(setLoginState(me.login));
         dispatch(setName(me.name));
@@ -36,15 +41,19 @@ function App() {
         dispatch(setRole(me.role));
         dispatch(setID(me._id));
       }
+      setAuthReady(true);
     }
     getSetMe();
+    return () => {
+      active = false;
+    };
   }, [dispatch]);
   return (
     <div className="App">
       <Header />
       <Routes>
         <Route path="/" element={<MainPage />} />
-        <Route path="/cart" element={<Cart />} />
+        <Route path="/cart" element={<Cart authReady={authReady} />} />
         <Route path="/ItemCard/:ItemID" element={<ItemCard />} />
         <Route path="/auth" element={<Auth />} />
         <Route path="/registration" element={<Registration />} />

@@ -8,8 +8,9 @@ import { addToFavs as addToFavsAPI, removeFromFavs as removeFromFavsAPI } from "
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useSelector, useDispatch } from "react-redux";
 import { useParams, Link, useNavigate} from "react-router-dom";
-import {addReview, getItem as getItemAPI} from "../../APIHandlers/CatalogueAPI";
+import {addReview, getItem as getItemAPI, getSimilar as getSimilarAPI} from "../../APIHandlers/CatalogueAPI";
 import Review from "./Review/Review";
+import Item from "../MainPage/Catalogue/Item/Item";
 import { faStar } from "@fortawesome/free-solid-svg-icons";
 
 function pressToClick(fn) {
@@ -28,6 +29,7 @@ export default function ItemCard() {
   const favs = useSelector(state => state.profile.favs);
 
   const [item, setItem] = useState(null);
+  const [similarItems, setSimilarItems] = useState([]);
 
 
   const [newReviewText, setNewReviewText] = useState("");
@@ -53,6 +55,26 @@ export default function ItemCard() {
       setItem(newItem);
     }
     getItem();
+  }, [params.ItemID]);
+
+  useEffect(() => {
+    let active = true;
+    setSimilarItems([]);
+    async function getSimilarItems() {
+      const result = await getSimilarAPI(params.ItemID, 4);
+      if (!active) {
+        return;
+      }
+      setSimilarItems(Array.isArray(result)
+        ? result.filter(good => String(good._id) !== String(params.ItemID))
+        : []);
+    }
+    if (params.ItemID) {
+      getSimilarItems();
+    }
+    return () => {
+      active = false;
+    };
   }, [params.ItemID]);
   const quantity = cart.find(cartItem => cartItem._id === item?._id)?.num ?? 0;
 
@@ -105,6 +127,18 @@ export default function ItemCard() {
         <img className={styles.img} src={item?.img ?? defImg} alt={item?.title ?? ""} />
         <div className={styles.data}>
           <p className={styles.itemTitle}>{item?.title}</p>
+          {item?.categories?.length > 0 && (
+            <div className={styles.categories}>
+              <span className={styles.categoriesTitle}>Категории:</span>
+              <ul className={styles.categoryList}>
+                {item.categories.map((category, index) => (
+                  <li key={`${category}-${index}`} className={styles.category}>
+                    {category}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <p className={styles.price}>{item?.price?.toLocaleString()+" руб."}</p>
           <p className={styles.configTitle}>Конфигурация</p>
           <div className={styles.config}>{item?.config}</div>
@@ -185,6 +219,14 @@ export default function ItemCard() {
           }
         </div>
       </div>
+      {similarItems.length > 0 && (
+        <div className={styles.similar}>
+          <div className={styles.similarTitle}>Похожие товары</div>
+          <div className={styles.similarItems}>
+            {similarItems.map(good => <Item key={good._id} good={good} />)}
+          </div>
+        </div>
+      )}
     </>
   );
 }

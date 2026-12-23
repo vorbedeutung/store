@@ -6,8 +6,20 @@ export async function getCatalogue() {
   return result;
 }
 
-export async function getRecommendations() {
-  const result = await customFetch("recommendations");
+export async function getRecommendations(limit = 8) {
+  const result = await customFetch(`recommendations?limit=${limit}`);
+  return result;
+}
+
+export async function getPopular(limit = 8) {
+  const result = await customFetch(`popular?limit=${limit}`);
+  return result;
+}
+
+export async function getSimilar(id, limit = 4) {
+  const result = await customFetch(
+    `catalogue/${encodeURIComponent(id)}/similar?limit=${limit}`
+  );
   return result;
 }
 
