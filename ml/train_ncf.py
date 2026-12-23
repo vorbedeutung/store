@@ -115,15 +115,19 @@ def split_holdout(pairs):
 class TwoTower(nn.Module):
     """Двухбашенная модель: скор пары = скалярное произведение векторов."""
 
-    def __init__(self, n_users, n_items):
+    def __init__(self, n_users, n_items, emb_dim=EMB_DIM, hidden=HIDDEN,
+                 out_dim=OUT_DIM):
         super().__init__()
-        self.user_embedding = nn.Embedding(n_users, EMB_DIM)
-        self.item_embedding = nn.Embedding(n_items, EMB_DIM)
+        self.emb_dim = emb_dim
+        self.hidden = hidden
+        self.out_dim = out_dim
+        self.user_embedding = nn.Embedding(n_users, emb_dim)
+        self.item_embedding = nn.Embedding(n_items, emb_dim)
         self.user_tower = nn.Sequential(
-            nn.Linear(EMB_DIM, HIDDEN), nn.ReLU(), nn.Linear(HIDDEN, OUT_DIM)
+            nn.Linear(emb_dim, hidden), nn.ReLU(), nn.Linear(hidden, out_dim)
         )
         self.item_tower = nn.Sequential(
-            nn.Linear(EMB_DIM, HIDDEN), nn.ReLU(), nn.Linear(HIDDEN, OUT_DIM)
+            nn.Linear(emb_dim, hidden), nn.ReLU(), nn.Linear(hidden, out_dim)
         )
 
     def user_vectors(self, users):
