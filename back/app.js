@@ -8,11 +8,13 @@ const {authFilter} = require("./filters/authFilter.js");
 const {roleFilter} = require("./filters/adminFilter.js");
 const bodyParser = require("body-parser");
 const bcrypt = require("bcrypt");
+const {RecommendationService} = require("./recommendations.js");
 
 require("dotenv").config();
 
 const app = express();
 const DAO = new mongo(process.env.DB_URL);
+const recommendationService = new RecommendationService(DAO);
 
 app.use(cors({origin: process.env.CLIENT_URL,
   credentials: true}));
@@ -84,30 +86,48 @@ app.post("/registration", async (req, res) => {
   }
 });
 app.get("/recommendations", async (req, res) => {
+  let login;
   try {
     const token = req.cookies[process.env.TOKEN_NAME];
     const decoded = jwt.verify(token, process.env.TOKEN_SECRET);
-    req.body.user = decoded;
+    login = decoded.login;
   } catch (e) {
-    
-  }
-  const login = req.body.user?.login;
-  if (!login) {
-    const catalogue = await DAO.getCatalogue();
-    res.json(catalogue);
-    return;
+    login = undefined;
   }
   try {
-    const recommendations = await DAO.getRecommendations(login);
+    const recommendations = await recommendationService.getRecommendations(
+      login, {limit: req.query.limit}
+    );
     res.json(recommendations);
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: "Error getting recommendations" });
+    res.status(500).json({message: "Error getting recommendations"});
+  }
+});
+app.get("/popular", async (req, res) => {
+  try {
+    const popular = await recommendationService.getPopularItems(req.query.limit);
+    res.json(popular);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({message: "Error getting popular items"});
   }
 });
 app.get("/catalogue", async (req, res) => {
   const catalogue = await DAO.getCatalogue();
   res.json(catalogue);
+});
+
+app.get("/catalogue/:itemId/similar", async (req, res) => {
+  try {
+    const similar = await recommendationService.getSimilarItems(
+      req.params.itemId, req.query.limit
+    );
+    res.json(similar);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({message: "Error getting similar items"});
+  }
 });
 
 app.get("/catalogue/:itemId", async (req, res) => {

@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 
 exports.authFilter = function(req, res, next) {
-  if (["/catalogue", "/auth", "/registration", "/recommendations"].some(item => req.path.startsWith(item))) {
+  if (["/catalogue", "/auth", "/registration", "/recommendations", "/popular"].some(item => req.path.startsWith(item))) {
     next();
     return;
   }

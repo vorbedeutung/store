@@ -8,10 +8,40 @@ module.exports = class DAO {
   constructor(url) {
     this.url = url;
     this.mongoClient = new MongoClient(this.url);
+    this._cache = new Map();
   }
   async connect() {
     this.mongoClient.connect();
     this.db = this.mongoClient.db(process.env.DB_NAME);
+  }
+
+  clearRecommendationCache() {
+    this._cache.clear();
+  }
+
+  async _cached(key, loader) {
+    const configuredTtl = Number(process.env.ML_CACHE_TTL_MS);
+    const ttl = Number.isFinite(configuredTtl) && configuredTtl > 0
+      ? configuredTtl
+      : 120000;
+    const now = Date.now();
+    const cached = this._cache.get(key);
+    if (cached && cached.expiresAt > now) {
+      return cached.value;
+    }
+    try {
+      const value = await loader();
+      this._cache.set(key, {expiresAt: now + ttl, value});
+      return value;
+    } catch (error) {
+      console.error("Recommendation cache loader failed:", error.message);
+      const fallback = cached ? cached.value : [];
+      this._cache.set(key, {
+        expiresAt: now + Math.min(ttl, 10000),
+        value: fallback,
+      });
+      return fallback;
+    }
   }
 
   async getCatalogue() {
@@ -29,35 +59,95 @@ module.exports = class DAO {
     return result;
   }
 
+  async getCatalogueLight() {
+    return this.db.collection("catalogue")
+      .find({}, {projection: {reviews: 0}})
+      .sort({_id: -1})
+      .toArray();
+  }
 
-  async getRecommendations(login) {
-    const user = await this.getUserByLogin(login);
-    if (!user) {
-      throw new Error("User not found");
+  async getUserProfile(login) {
+    return this.db.collection("users")
+      .findOne({login: login}, {projection: {password: 0}});
+  }
+
+  async getPurchasedItemIds(userId) {
+    if (!userId) {
+      return [];
     }
-	
-    const favCategories = user.favCategories ?? [];
-    const categoryCounts = favCategories.reduce((acc, category) => {
-      acc[category] = (acc[category] || 0) + 1;
-      return acc;
-    }, {});
-	
-    const catalogue = await this.getCatalogue();
-		
-    const sortCatalogue = (a, b) => {
-      const aScore = a.categories.reduce(
-        (score, category) => score + (categoryCounts[category] || 0),
-        0
-      );
-      const bScore = b.categories.reduce(
-        (score, category) => score + (categoryCounts[category] || 0),
-        0
-      );
-      return bScore - aScore;
-    };
-    const sortedCatalogue = catalogue.sort(sortCatalogue);
+    let id = userId;
+    if (typeof userId === "string") {
+      if (!ObjectId.isValid(userId)) {
+        return [];
+      }
+      id = new ObjectId(userId);
+    }
+    const orders = await this.db.collection("orders")
+      .find({user: id}, {projection: {cart: 1}})
+      .toArray();
+    const ids = new Set();
+    for (const order of orders) {
+      for (const item of order.cart ?? []) {
+        if (item?._id !== undefined) {
+          ids.add(String(item._id));
+        }
+      }
+    }
+    return [...ids];
+  }
 
-    return sortedCatalogue.slice(0, 8);
+  async getRecentlyViewedItemIds(userId, limit = 20) {
+    if (!userId) {
+      return [];
+    }
+    let id = userId;
+    if (typeof userId === "string") {
+      if (!ObjectId.isValid(userId)) {
+        return [];
+      }
+      id = new ObjectId(userId);
+    }
+    const rows = await this.db.collection("interactions")
+      .find({user: id, type: "view"}, {projection: {item: 1}})
+      .sort({createdAt: -1, _id: -1})
+      .limit(limit)
+      .toArray();
+    return [...new Set(rows
+      .filter((row) => row.item !== undefined)
+      .map((row) => String(row.item)))];
+  }
+
+  async getMlVectorDocs() {
+    const collectionName = process.env.ML_VECTORS_COLLECTION || "mlvectors_v2";
+    const model = process.env.ML_ACTIVE_MODEL || "category-ensemble-v1";
+    return this._cached(`ml:${collectionName}:${model}`, () => this.db
+      .collection(collectionName)
+      .find({kind: {$in: ["user", "item"]}, model: model})
+      .toArray());
+  }
+
+  async getItemVectorDocs() {
+    return this._cached("item_vectors", () => this.db.collection("item_vectors")
+      .find({kind: "item"})
+      .toArray());
+  }
+
+  async getInteractionTypeCounts() {
+    return this._cached("interactions:type-counts", async () => {
+      const rows = await this.db.collection("interactions").aggregate([
+        {
+          $group: {
+            _id: {item: "$item", type: "$type"},
+            count: {$sum: 1},
+          },
+        },
+      ]).toArray();
+      return rows.map((row) => ({
+        item: String(row._id.item),
+        type: row._id.type,
+        count: row.count,
+      }));
+    });
   }
 	
   async getItem(itemId, userLogin) {
