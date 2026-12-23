@@ -4,10 +4,10 @@ import styles from "./Review.module.css";
 
 export default function Review({ review }) {
   return (
-    <div className={styles.review}>
+    <article className={styles.review}>
       <div className={styles.reviewHeader}>
         <span className={styles.author}>{review.user?.name || "Аноним"}</span>
-        <div className={styles.rating}>
+        <div className={styles.rating} aria-label={`Оценка: ${review.rating} из 5`}>
           {Array.from({ length: 5 }).map((_, index) => (
             <FontAwesomeIcon
               key={index}
@@ -20,11 +20,11 @@ export default function Review({ review }) {
           {new Date(review.date).toLocaleDateString("ru-RU", {
             day: "numeric",
             month: "long",
-            year: "numeric"
+            year: "numeric",
           })}
         </span>
       </div>
       <p className={styles.text}>{review.text}</p>
-    </div>
+    </article>
   );
 }

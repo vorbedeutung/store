@@ -8,7 +8,7 @@ export default function CategoriesModal({
 }) {
   const [localCategories, setLocalCategories] = useState(
     initialCategories || [],
-  ); // Локальное состояние
+  );
 
   const allCategories = [
     "периферия",
@@ -43,7 +43,6 @@ export default function CategoriesModal({
     "мобильное",
   ];
 
-  // Обработка выбора/снятия категории
   function toggleCategory(category) {
     if (localCategories.includes(category)) {
       setLocalCategories(localCategories.filter((c) => c !== category));
@@ -54,11 +53,22 @@ export default function CategoriesModal({
 
   return (
     <div className={styles.modal}>
-      <div className={styles.content}>
-        <h2>Выберите категории</h2>
+      <div
+        className={styles.content}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="categories-modal-title"
+      >
+        <h2 className={styles.title} id="categories-modal-title">Выберите категории</h2>
+        <p className={styles.hint}>Отмечено: {localCategories.length}</p>
         <div className={styles.list}>
           {allCategories.map((category) => (
-            <label key={category}>
+            <label
+              className={localCategories.includes(category)
+                ? `${styles.chip} ${styles.chipActive}`
+                : styles.chip}
+              key={category}
+            >
               <input
                 type="checkbox"
                 checked={localCategories.includes(category)}
@@ -69,17 +79,11 @@ export default function CategoriesModal({
           ))}
         </div>
         <div className={styles.actions}>
-          <button
-            className={styles.confirm}
-            onClick={() => onConfirm(localCategories)} // Применяем изменения
-          >
-                        Подтвердить
+          <button type="button" className={styles.cancel} onClick={onCancel}>
+            Отмена
           </button>
-          <button
-            className={styles.cancel}
-            onClick={onCancel} // Закрываем без применения
-          >
-                        Отмена
+          <button type="button" className={styles.confirm} onClick={() => onConfirm(localCategories)}>
+            Подтвердить
           </button>
         </div>
       </div>

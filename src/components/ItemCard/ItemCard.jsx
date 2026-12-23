@@ -2,59 +2,57 @@ import styles from "./ItemCard.module.css";
 
 import defImg from "./../../img/default.png";
 import { useState, useEffect } from "react";
-import {setCart, setFavs} from "../../store/ProfileSlice";
-import {addToCart as addToCartAPI, removeOneFromCart as removeOneFromCartAPI} from "./../../APIHandlers/CartAPI";
+import { setCart, setFavs } from "../../store/ProfileSlice";
+import { addToCart as addToCartAPI, removeOneFromCart as removeOneFromCartAPI } from "./../../APIHandlers/CartAPI";
 import { addToFavs as addToFavsAPI, removeFromFavs as removeFromFavsAPI } from "./../../APIHandlers/FavsAPI";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useSelector, useDispatch } from "react-redux";
-import { useParams, Link, useNavigate} from "react-router-dom";
-import {addReview, getItem as getItemAPI, getSimilar as getSimilarAPI} from "../../APIHandlers/CatalogueAPI";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { addReview, getItem as getItemAPI, getSimilar as getSimilarAPI } from "../../APIHandlers/CatalogueAPI";
 import Review from "./Review/Review";
 import Item from "../MainPage/Catalogue/Item/Item";
-import { faStar } from "@fortawesome/free-solid-svg-icons";
-
-function pressToClick(fn) {
-  return (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      fn();
-    }
-  };
-}
+import { faHeart as faHeartRegular } from "@fortawesome/free-regular-svg-icons";
+import {
+  faArrowLeft,
+  faChevronDown,
+  faHeart as faHeartSolid,
+  faMinus,
+  faPlus,
+  faStar,
+} from "@fortawesome/free-solid-svg-icons";
 
 export default function ItemCard() {
   const params = useParams();
   const navigate = useNavigate();
-  const cart = useSelector(state => state.profile.cart);
-  const favs = useSelector(state => state.profile.favs);
+  const cart = useSelector((state) => state.profile.cart);
+  const favs = useSelector((state) => state.profile.favs);
 
   const [item, setItem] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [similarItems, setSimilarItems] = useState([]);
-
 
   const [newReviewText, setNewReviewText] = useState("");
   const [newReviewRating, setNewReviewRating] = useState(0);
-  const user = useSelector(state => state.profile.role);
+  const user = useSelector((state) => state.profile.role);
+  const [isDescOpen, setIsDescOpen] = useState(false);
 
-  const submitReview = async () => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
-
-    await addReview(params.ItemID, newReviewText, newReviewRating, navigate);
-    const updatedItem = await getItemAPI(params.ItemID);
-    setItem(updatedItem);
-    setNewReviewText("");
-    setNewReviewRating(0);
-  };
+  const dispatch = useDispatch();
 
   useEffect(() => {
-    async function getItem() {
+    let active = true;
+    setLoading(true);
+    async function loadItem() {
       const newItem = await getItemAPI(params.ItemID);
+      if (!active) {
+        return;
+      }
       setItem(newItem);
+      setLoading(false);
     }
-    getItem();
+    loadItem();
+    return () => {
+      active = false;
+    };
   }, [params.ItemID]);
 
   useEffect(() => {
@@ -66,7 +64,7 @@ export default function ItemCard() {
         return;
       }
       setSimilarItems(Array.isArray(result)
-        ? result.filter(good => String(good._id) !== String(params.ItemID))
+        ? result.filter((good) => String(good._id) !== String(params.ItemID))
         : []);
     }
     if (params.ItemID) {
@@ -76,34 +74,31 @@ export default function ItemCard() {
       active = false;
     };
   }, [params.ItemID]);
-  const quantity = cart.find(cartItem => cartItem._id === item?._id)?.num ?? 0;
 
-  const [isDescOpen, setIsDescOpen] = useState(false);
+  const quantity = cart.find((cartItem) => cartItem._id === item?._id)?.num ?? 0;
 
-  const dispatch = useDispatch();
-
-  const addToCart = async function(itemId) {
+  const addToCart = async function (itemId) {
     const resultCart = await addToCartAPI(itemId, navigate);
     if (resultCart !== null) {
-      dispatch(setCart({cart:resultCart}));
+      dispatch(setCart({ cart: resultCart }));
     }
   };
 
-  const removeOneFromCart = async function(itemId) {
+  const removeOneFromCart = async function (itemId) {
     const resultCart = await removeOneFromCartAPI(itemId, navigate);
     if (resultCart !== null) {
-      dispatch(setCart({cart:resultCart}));
+      dispatch(setCart({ cart: resultCart }));
     }
   };
 
-  const addToFavs = async function(itemId) {
+  const addToFavs = async function (itemId) {
     const resultFavs = await addToFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
       dispatch(setFavs(resultFavs));
     }
   };
 
-  const removeFromFavs = async function(itemId) {
+  const removeFromFavs = async function (itemId) {
     const resultFavs = await removeFromFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
       dispatch(setFavs(resultFavs));
@@ -121,111 +116,209 @@ export default function ItemCard() {
     }
   };
 
+  const submitReview = async () => {
+    if (!user) {
+      navigate("/auth");
+      return;
+    }
+
+    await addReview(params.ItemID, newReviewText, newReviewRating, navigate);
+    const updatedItem = await getItemAPI(params.ItemID);
+    setItem(updatedItem);
+    setNewReviewText("");
+    setNewReviewRating(0);
+  };
+
+  if (loading) {
+    return <div className={styles.pageState}>Загружаем товар...</div>;
+  }
+
+  if (!item) {
+    return (
+      <div className={styles.pageState}>
+        <p>Товар не найден.</p>
+        <Link className={styles.backLink} to="/catalogue">
+          <FontAwesomeIcon icon={faArrowLeft} />
+          Вернуться в каталог
+        </Link>
+      </div>
+    );
+  }
+
+  const isFav = favs.includes(item._id);
+
   return (
     <>
-      <div className={styles.container}>
-        <img className={styles.img} src={item?.img ?? defImg} alt={item?.title ?? ""} />
+      <div className={styles.breadcrumb}>
+        <Link to="/catalogue">Каталог</Link>
+        <span>/</span>
+        <span>{item.title}</span>
+      </div>
+
+      <section className={styles.container}>
+        <div className={styles.gallery}>
+          <img className={styles.img} src={item.img ?? defImg} alt={item.title} />
+        </div>
+
         <div className={styles.data}>
-          <p className={styles.itemTitle}>{item?.title}</p>
-          {item?.categories?.length > 0 && (
+          {item.categories?.length > 0 && (
             <div className={styles.categories}>
-              <span className={styles.categoriesTitle}>Категории:</span>
-              <ul className={styles.categoryList}>
-                {item.categories.map((category, index) => (
-                  <li key={`${category}-${index}`} className={styles.category}>
-                    {category}
-                  </li>
-                ))}
-              </ul>
+              {item.categories.map((category, index) => (
+                <span key={`${category}-${index}`} className={styles.category}>
+                  {category}
+                </span>
+              ))}
             </div>
           )}
-          <p className={styles.price}>{item?.price?.toLocaleString()+" руб."}</p>
-          <p className={styles.configTitle}>Конфигурация</p>
-          <div className={styles.config}>{item?.config}</div>
-          <div className={styles.cartInfo} />
-          <div className={styles.actions}>
-            <div className={styles.cartActions}>
-              <button className={styles.action} onClick={() => item && removeOneFromCart(item._id)}>-</button>
-                        
-              <button className={styles.cart}><Link to="/cart">В корзине {quantity} шт <br />Перейти</Link></button>
-                        
-              <button className={styles.action} onClick={() => item && addToCart(item._id)}>+</button>
-            </div>
-            <div className={styles.fav} role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
-              <svg className={favs.includes(item?._id ?? "") ? [styles.heartActive, styles.heart].join(" ") : styles.heart} viewBox="0 0 300 300">
-                <rect width="100%" height="100%" />
-                <g >
-                  <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
-                </g>
-              </svg>
-            </div>
+
+          <h1 className={styles.itemTitle}>{item.title}</h1>
+
+          <div className={styles.priceRow}>
+            <p className={styles.price}>
+              {item.price !== null && item.price !== undefined ? item.price.toLocaleString("ru-RU") : "—"} <span>₽</span>
+            </p>
+            <button
+              type="button"
+              className={isFav ? `${styles.fav} ${styles.favActive}` : styles.fav}
+              onClick={toggleFav}
+              aria-label={isFav ? "Убрать из избранного" : "Добавить в избранное"}
+              aria-pressed={isFav}
+            >
+              <FontAwesomeIcon icon={isFav ? faHeartSolid : faHeartRegular} />
+            </button>
           </div>
-          <div className={styles.desc} role="button" tabIndex={0} onClick={() => { setIsDescOpen(!isDescOpen); }} onKeyDown={pressToClick(() => setIsDescOpen(!isDescOpen))}>
-            <div className={styles.descHeader}>
-              <div className={styles.descTitle}>Описание</div>
-              <div className={isDescOpen ? styles.arrowUp:styles.arrow}><FontAwesomeIcon icon="fas fa-chevron-down" /></div>
+
+          <div className={styles.configBlock}>
+            <span className={styles.configTitle}>Конфигурация</span>
+            <span className={styles.config}>{item.config || "Стандартная"}</span>
+          </div>
+
+          <div className={styles.purchase}>
+            <div className={styles.cartActions}>
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => removeOneFromCart(item._id)}
+                aria-label="Уменьшить количество"
+              >
+                <FontAwesomeIcon icon={faMinus} />
+              </button>
+              <span className={styles.quantity} aria-label={`В корзине: ${quantity}`}>
+                {quantity}
+              </span>
+              <button
+                type="button"
+                className={styles.action}
+                onClick={() => addToCart(item._id)}
+                aria-label="Увеличить количество"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+              </button>
             </div>
-            <div className={isDescOpen ? styles.description : styles.descriptionClosed}>{item?.desc}</div>
+            <Link className={styles.cartLink} to="/cart">
+              В корзине {quantity} шт.
+              <span>Перейти</span>
+            </Link>
+          </div>
+
+          <div className={styles.desc}>
+            <button
+              type="button"
+              className={styles.descToggle}
+              onClick={() => setIsDescOpen(!isDescOpen)}
+              aria-expanded={isDescOpen}
+            >
+              <span className={styles.descTitle}>Описание</span>
+              <FontAwesomeIcon
+                icon={faChevronDown}
+                className={isDescOpen ? `${styles.arrow} ${styles.arrowUp}` : styles.arrow}
+              />
+            </button>
+            <div className={isDescOpen ? styles.description : styles.descriptionClosed}>
+              {item.desc || "Описание пока не добавлено."}
+            </div>
           </div>
         </div>
-      </div>
-            
-      <div className={styles.reviews}>
+      </section>
+
+      <section className={styles.reviews} aria-labelledby="reviews-title">
         <div className={styles.reviewForm}>
-          <h3>Оставить отзыв</h3>
+          <div>
+            <p className={styles.eyebrow}>Ваше мнение</p>
+            <h2 className={styles.sectionTitle}>Оставить отзыв</h2>
+          </div>
+
           {user ? (
             <>
-              <div className={styles.ratingStars}>
+              <div className={styles.ratingStars} aria-label="Выберите оценку">
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <FontAwesomeIcon
+                  <button
                     key={star}
-                    icon={faStar}
-                    className={star <= newReviewRating ? styles.starActive : styles.star}
-                    role="button"
-                    tabIndex={0}
+                    type="button"
+                    className={styles.starButton}
                     onClick={() => setNewReviewRating(star)}
-                    onKeyDown={pressToClick(() => setNewReviewRating(star))}
-                  />
+                    aria-label={`Оценка ${star} из 5`}
+                    aria-pressed={star <= newReviewRating}
+                  >
+                    <FontAwesomeIcon
+                      icon={faStar}
+                      className={star <= newReviewRating ? styles.starActive : styles.star}
+                    />
+                  </button>
                 ))}
               </div>
               <textarea
                 value={newReviewText}
                 onChange={(e) => setNewReviewText(e.target.value)}
-                placeholder="Ваш отзыв..."
+                placeholder="Поделитесь впечатлениями о товаре..."
                 className={styles.reviewTextarea}
+                aria-label="Текст отзыва"
               />
-              <button 
+              <button
+                type="button"
                 onClick={submitReview}
                 disabled={newReviewText.length < 5 || newReviewRating === 0}
                 className={styles.submitReviewButton}
               >
-        Отправить отзыв
+                Отправить отзыв
               </button>
             </>
           ) : (
-            <p>Войдите, чтобы оставить отзыв</p>
+            <div className={styles.loginPrompt}>
+              <p>Войдите в аккаунт, чтобы оценить товар и оставить отзыв.</p>
+              <Link className={styles.loginLink} to="/auth">Войти</Link>
+            </div>
           )}
         </div>
 
-        <div className={styles.reviewsTitle}>
-                    Отзывы:
+        <div className={styles.reviewsHeader}>
+          <h2 className={styles.sectionTitle} id="reviews-title">
+            Отзывы
+            {item.reviews?.length > 0 && (
+              <span className={styles.reviewsCount}>{item.reviews.length}</span>
+            )}
+          </h2>
         </div>
-        <div>
-          {item?.reviews && item.reviews.length?
-            item.reviews.map((review, index) => {
-              return <Review key={index} review={review}/>;
-            })
-            :"Пока отзывов никто не оставил"
-          }
+
+        <div className={styles.reviewList}>
+          {item.reviews && item.reviews.length ? (
+            item.reviews.map((review, index) => (
+              <Review key={index} review={review} />
+            ))
+          ) : (
+            <p className={styles.emptyReviews}>Пока отзывов никто не оставил. Будьте первым!</p>
+          )}
         </div>
-      </div>
+      </section>
+
       {similarItems.length > 0 && (
-        <div className={styles.similar}>
-          <div className={styles.similarTitle}>Похожие товары</div>
+        <section className={styles.similar} aria-labelledby="similar-title">
+          <p className={styles.eyebrow}>Вам может понравиться</p>
+          <h2 className={styles.sectionTitle} id="similar-title">Похожие товары</h2>
           <div className={styles.similarItems}>
-            {similarItems.map(good => <Item key={good._id} good={good} />)}
+            {similarItems.map((good) => <Item key={good._id} good={good} />)}
           </div>
-        </div>
+        </section>
       )}
     </>
   );

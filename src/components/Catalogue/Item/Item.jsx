@@ -2,63 +2,57 @@ import styles from "./Item.module.css";
 import defImg from "./../../../img/default.png";
 
 import { useDispatch, useSelector } from "react-redux";
-import { addToCart as addToCartAPI, removeOneFromCart as removeOneFromCartAPI} from "../../../APIHandlers/CartAPI";
-import {setCart, clearItem, setFavs } from "../../../store/ProfileSlice";
+import { addToCart as addToCartAPI, removeOneFromCart as removeOneFromCartAPI } from "../../../APIHandlers/CartAPI";
+import { setCart, clearItem, setFavs } from "../../../store/ProfileSlice";
 import { addToFavs as addToFavsAPI, removeFromFavs as removeFromFavsAPI } from "../../../APIHandlers/FavsAPI";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link, useNavigate } from "react-router-dom";
-import { faEdit } from "@fortawesome/free-regular-svg-icons";
-import { faTrash } from "@fortawesome/free-solid-svg-icons/faTrash";
-import {setCatalogue } from "../../../store/CatalogueSlice";
+import { faEdit, faHeart as faHeartRegular } from "@fortawesome/free-regular-svg-icons";
+import {
+  faHeart as faHeartSolid,
+  faMinus,
+  faPlus,
+  faTrash,
+} from "@fortawesome/free-solid-svg-icons";
+import { setCatalogue } from "../../../store/CatalogueSlice";
 import { deleteFromCatalogue as deleteFromCatalogueAPI } from "../../../APIHandlers/CatalogueAPI";
-
-function pressToClick(fn) {
-  return (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      fn();
-    }
-  };
-}
 
 export default function Item(props) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const profile = useSelector(state => state.profile);
-
+  const profile = useSelector((state) => state.profile);
   const favs = profile.favs;
-    
 
-  const addToCart = async function(itemId) {
+  const addToCart = async function (itemId) {
     const resultCart = await addToCartAPI(itemId, navigate);
     if (resultCart !== null) {
-      dispatch(setCart({cart:resultCart}));
+      dispatch(setCart({ cart: resultCart }));
     }
   };
 
-  const removeOneFromCart = async function(itemId) {
+  const removeOneFromCart = async function (itemId) {
     const resultCart = await removeOneFromCartAPI(itemId, navigate);
     if (resultCart !== null) {
-      dispatch(setCart({cart:resultCart}));
+      dispatch(setCart({ cart: resultCart }));
     }
   };
 
-  const addToFavs = async function(itemId) {
+  const addToFavs = async function (itemId) {
     const resultFavs = await addToFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
       dispatch(setFavs(resultFavs));
     }
   };
 
-  const removeFromFavs = async function(itemId) {
+  const removeFromFavs = async function (itemId) {
     const resultFavs = await removeFromFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
       dispatch(setFavs(resultFavs));
     }
   };
 
-  const deleteItemFromCatalogue = async function(itemID) {
+  const deleteItemFromCatalogue = async function (itemID) {
     const resultCatalogue = await deleteFromCatalogueAPI(itemID, navigate);
     if (resultCatalogue !== null) {
       dispatch(setCatalogue(resultCatalogue));
@@ -73,43 +67,98 @@ export default function Item(props) {
     }
   };
 
-  return (
-    <div className={styles.item}>
-      <div className={styles.description}>
-        <img src={props.item.img ?? defImg} alt={props.item.title} />
+  const isFav = favs.includes(props.item._id);
+  const isModer = profile.role === "moder";
 
-        <div className={ styles.text}>
-          <Link className={styles.link} to={`/ItemCard/${props.item._id}`}>{props.item.title}</Link>
-          <p className={styles.specs}>{props.item.specs}</p>
-          <p className={styles.price}>{props.item.price.toLocaleString() + " руб/шт"}</p>
+  return (
+    <article className={styles.item}>
+      <Link className={styles.imageLink} to={`/ItemCard/${props.item._id}`}>
+        <img src={props.item.img ?? defImg} alt={props.item.title} />
+      </Link>
+
+      <div className={styles.info}>
+        <div>
+          {props.item.categories?.length > 0 && (
+            <span className={styles.category}>{props.item.categories[0]}</span>
+          )}
+          <Link className={styles.link} to={`/ItemCard/${props.item._id}`}>
+            {props.item.title}
+          </Link>
+          <p className={styles.specs}>{props.item.config || "Стандартная комплектация"}</p>
+        </div>
+
+        <div className={styles.bottom}>
+          <p className={styles.price}>
+            {props.item.price.toLocaleString("ru-RU")} <span>₽</span>
+          </p>
+
+          <div className={styles.actions}>
+            {isModer ? (
+              <>
+                <button
+                  type="button"
+                  className={`${styles.iconButton} ${styles.edit}`}
+                  onClick={() => props.setActiveItem(props.item._id)}
+                  aria-label={`Редактировать «${props.item.title}»`}
+                  title="Редактировать"
+                >
+                  <FontAwesomeIcon icon={faEdit} />
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.iconButton} ${styles.deleteButton}`}
+                  onClick={() => deleteItemFromCatalogue(props.item._id)}
+                  aria-label={`Удалить «${props.item.title}» из каталога`}
+                  title="Удалить из каталога"
+                >
+                  <FontAwesomeIcon icon={faTrash} />
+                </button>
+              </>
+            ) : (
+              <>
+                <div className={styles.quantity}>
+                  <button
+                    type="button"
+                    className={styles.stepButton}
+                    onClick={() => removeOneFromCart(props.item._id)}
+                    aria-label="Уменьшить количество"
+                  >
+                    <FontAwesomeIcon icon={faMinus} />
+                  </button>
+                  <span>{props.quantity}</span>
+                  <button
+                    type="button"
+                    className={styles.stepButton}
+                    onClick={() => addToCart(props.item._id)}
+                    aria-label="Увеличить количество"
+                  >
+                    <FontAwesomeIcon icon={faPlus} />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={isFav ? `${styles.iconButton} ${styles.favActive}` : styles.iconButton}
+                  onClick={toggleFav}
+                  aria-label={isFav ? "Убрать из избранного" : "Добавить в избранное"}
+                  aria-pressed={isFav}
+                  title="Избранное"
+                >
+                  <FontAwesomeIcon icon={isFav ? faHeartSolid : faHeartRegular} />
+                </button>
+                <button
+                  type="button"
+                  className={`${styles.iconButton} ${styles.deleteButton}`}
+                  onClick={() => dispatch(clearItem(props.item))}
+                  aria-label={`Удалить «${props.item.title}» из корзины`}
+                  title="Удалить из корзины"
+                >
+                  <FontAwesomeIcon icon={faTrash} />
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
-      <div className={styles.wrapper}>
-        <div className={styles.actions}>
-          {profile.role === "moder"?
-            <>
-              <FontAwesomeIcon className={styles.edit} icon={faEdit} role="button" tabIndex={0} onClick={() => props.setActiveItem(props.item._id)} onKeyDown={pressToClick(() => props.setActiveItem(props.item._id))}/>
-              <FontAwesomeIcon className={styles.clear} icon={faTrash} role="button" tabIndex={0} onClick={() => deleteItemFromCatalogue(props.item._id)} onKeyDown={pressToClick(() => deleteItemFromCatalogue(props.item._id))}/>
-            </>:
-            <>
-              <div className={styles.quantity}>
-                <div className={styles.plus} role="button" tabIndex={0} onClick={() => removeOneFromCart(props.item._id)} onKeyDown={pressToClick(() => removeOneFromCart(props.item._id))}>-</div>
-                {props.quantity}
-                <div className={styles.plus} role="button" tabIndex={0} onClick={() => addToCart(props.item._id)} onKeyDown={pressToClick(() => addToCart(props.item._id))}>+</div>
-              </div>
-                            
-              <svg className={favs.includes(props.item._id) ? [styles.heartActive, styles.heart].join(" ") : styles.heart} viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
-                <rect width="100%" height="100%" />
-                <g role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
-                  <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
-                </g>
-              </svg>
-            </>
-          }
-        </div>  
-        {profile.role === "moder"?"":<FontAwesomeIcon icon={faTrash} role="button" tabIndex={0} onClick={() => dispatch(clearItem(props.item))} onKeyDown={pressToClick(() => dispatch(clearItem(props.item)))} />}
-      </div>
-    </div>
+    </article>
   );
 }
-
