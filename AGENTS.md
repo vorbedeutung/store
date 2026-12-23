@@ -4,9 +4,10 @@
 - `src/` — React 18 SPA (Create React App / `react-scripts` 5, Redux Toolkit, CSS Modules). Dev server on port 3000.
 - `back/` — **active** backend: Express 4 + MongoDB Node driver (no Mongoose) on port 3001. Most routes live in `back/app.js`; all DB access is in `back/DAO/mongo.js`.
 - `backPG/` — stale, unused copy of the backend (despite README mentioning PostgreSQL). Do not edit or copy from it.
-- `ml/` — Python recommender pipeline (`embed_items.py`, `train_ncf.py`, `test_train_ncf.py`), local venv in `ml/.venv/`.
+- `ml/` — Python recommender pipeline (`embed_items.py`, `train_ncf.py`, `external_datasets.py`, `train_external.py`, `content_model.py`, `train_content.py`, `hybrid_model.py`, `train_hybrid.py`, `run_experiments.py`, tests), local venv in `ml/.venv/`; public datasets/cache live in gitignored `ml/data/`.
 - `.clinerules/PROJECT_GUIDE.md` — tracked, detailed architecture/bug notes (predates the ML/interaction-logging work).
 - `RECOMMENDATIONS_PLAN.md` — current ML recommender roadmap, verified state, and next steps.
+- `EXPERIMENTS_REPORT.md` — краткий итоговый отчёт для диплома (архитектура, параметры, метрики, таблицы); SVG-графики в `ml/report_plots/` строятся `ml/make_report.py` из `ml/metrics_experiments.json`.
 - `build/` — generated CRA output; backend does not serve it.
 
 ## Commands (from repo root unless noted)
@@ -14,7 +15,8 @@
 - Frontend: `npm start` (port 3000). `npm run build` produces static files only.
 - Frontend lint: `npm run lint` / `npm run lint:fix` — covers only `src/**/*.{js,jsx}`. Backend has no lint script/test script.
 - Frontend test: `npm test -- --watchAll=false` (only `src/App.test.js`; no backend test suite).
-- ML tests (must run from `ml/` because the test imports `train_ncf`): `ml\.venv\Scripts\python.exe -m unittest test_train_ncf -v`.
+- ML tests (must run from `ml/` because the tests import local modules): `ml\.venv\Scripts\python.exe -m unittest test_train_ncf test_external test_content_model test_hybrid_model -v` (17 tests).
+- Report plots: `ml\.venv\Scripts\python.exe ml\make_report.py` (from root or `ml/`) reads `ml/metrics_experiments.json` and regenerates SVGs in `ml/report_plots/` used by `EXPERIMENTS_REPORT.md`.
 - On this Windows setup `npm.ps1` can be blocked by PowerShell execution policy; use `npm.cmd` if needed.
 
 ## Gotchas
@@ -29,7 +31,10 @@
 - `src/APIHandlers/OrdersAPI.js` references a nonexistent `DELETE /orders` route; don't assume every frontend API helper has a backend endpoint.
 
 ## ML / recommendation pipeline
-- Python venv: `ml/.venv/Scripts/python.exe` (Windows). Both Python scripts read `DB_URL`/`DB_NAME` from `back/.env`.
+- Python venv: `ml/.venv/Scripts/python.exe` (Windows). ML scripts read `DB_URL`/`DB_NAME` from `back/.env`.
 - Typical data flow from `back/`: `node seed-generate.js` (demo catalogue/users/orders; downloads images to `back/public`), `node backfill-interactions.js` (existing history -> `interactions`; no-op if collection is non-empty), `node generate-interactions.js [count]` (adds new synthetic users/events each run, default 1000).
 - Then from repo root: `ml\.venv\Scripts\python.exe ml\embed_items.py` (writes `item_vectors`, MiniLM sentence embeddings) and `ml\.venv\Scripts\python.exe ml\train_ncf.py` (writes gitignored `ml/metrics.json`); add `--publish` to train on all pairs and atomically replace collection `mlvectors`.
-- Backend logs `view`/`fav`/`cart_add`/`order`/`review` events into `interactions` (`DAO.logInteraction`), but `/recommendations` still uses the `favCategories` heuristic and does not read `mlvectors` or `item_vectors` yet.
+- Real-data benchmarks: `ml\train_external.py --dataset movielens|retailrocket` converts public data (gitignored `ml/data/`) to events and writes `ml/metrics_*.json`; ID embeddings are benchmark-only and not published. Transferable content model: `ml\train_content.py` trains `ContentTwoTower` on MiniLM item content (`MovieLens -> store zero-shot -> store fine-tune/scratch`), writes `ml/metrics_content.json`; `--publish` would export `content_vectors` and `content_model` (not run yet).
+- Best clean store model: `ml\train_hybrid.py --features category --epochs 40 --dropout 0.0 --popularity-weight 0.0 --seeds 1,7,42,123,2024 --quiet` (`--eval valid|test`) trains a score-averaging 5-seed category two-tower using only train-pair negatives; reports go to gitignored `ml/metrics_hybrid_valid.json` / `ml/metrics_hybrid_test.json`. Clean results: validation HR@8 0.4995/NDCG 0.2710, test 0.5033/0.2844 (synth 0.5280/0.2986; legacy ~chance), close to oracle estimate ~0.509; no overfitting detected. Diploma experiment suite (`run_experiments.py`) also shows category-only beats ID/content blends; dropout 0.2 is comparable on validation within noise. `train_ncf`/`train_content`/`train_external` still use all-known-pair negative pools, so their store/benchmark numbers are slightly optimistic vs clean hybrid protocol. Model not yet exported to MongoDB or wired into Node.
+- Diploma experiment suite: `ml\.venv\Scripts\python.exe ml\run_experiments.py --suite baselines|architectures|hyperparams|confirm|epochs|final` (run from root) writes ignored `ml/metrics_experiments.json` and `.csv` (70 rows: baselines, feature/architecture ablations, hyperparameter grid, 5-seed confirmations, epoch curve, ensemble sizes, final valid/test). `ml\train_hybrid.py` has `on_epoch` callback and `--seeds` score-averaging ensemble support.
+- Backend logs `view`/`fav`/`cart_add`/`order`/`review` events into `interactions` (`DAO.logInteraction`), but `/recommendations` still uses the `favCategories` heuristic and does not read ML vectors yet. Store interactions are mostly synthetic (1000 `synth_*` users); 53 legacy-seed users provide 906 backfilled events. See `RECOMMENDATIONS_PLAN.md` for current benchmark results and caveats.

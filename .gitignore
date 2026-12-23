@@ -40,6 +40,9 @@ yarn-error.log*
 /ml/*.log
 /ml/*.done
 /ml/metrics.json
+/ml/metrics_*.json
+/ml/metrics_*.csv
+/ml/data/
 
 # Local backend data-generation output
 /back/*.log
