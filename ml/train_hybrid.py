@@ -22,15 +22,21 @@
 import argparse
 import json
 import os
+from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import numpy as np
 import torch
 from pymongo import MongoClient
 
 from hybrid_model import (
+    CATEGORY_ENSEMBLE_MODEL,
+    CATEGORY_VECTORS_COLLECTION,
     HYBRID_MODEL_VERSION,
     HybridTwoTower,
+    combine_seed_vectors,
+    encode_model_vectors,
     evaluate_hybrid_ensemble,
     evaluate_hybrid_model,
     train_hybrid_model,
@@ -118,31 +124,15 @@ def make_splits(pairs):
     return train_final, train_val, valid, test
 
 
-def run_experiment(store, args, features):
-    category_scale = args.category_scale if "category" in features else 1.0
-    content_scale = args.content_scale if "content" in features else 1.0
-    content = store["content"] * content_scale
-    categories = store["categories"] * category_scale
-
+def train_ensemble(store, train_pairs, known_pairs, args, features,
+                   content, categories):
     user_index = {identifier: index
                   for index, identifier in enumerate(store["user_ids"])}
     item_index = {identifier: index
                   for index, identifier in enumerate(store["item_ids"])}
-    train_final, train_val, valid_holdout, test_holdout = make_splits(store["pairs"])
-    if args.eval == "valid":
-        train_pairs = train_val
-        holdout = valid_holdout
-    else:
-        train_pairs = train_final
-        holdout = test_holdout
-    # Негативы фильтруются только по обучающим взаимодействиям: будущий
-    # holdout-товар не должен использоваться даже для исключения из негативов.
-    known_pairs = train_pairs
-
-    seeds = args.seeds_list
     models = []
     histories = []
-    for seed in seeds:
+    for seed in args.seeds_list:
         torch.manual_seed(seed)
         model = HybridTwoTower(
             n_users=len(user_index),
@@ -165,6 +155,34 @@ def run_experiment(store, args, features):
             verbose=not args.quiet,
         ))
         models.append(model)
+    return models, histories
+
+
+def run_experiment(store, args, features):
+    category_scale = args.category_scale if "category" in features else 1.0
+    content_scale = args.content_scale if "content" in features else 1.0
+    content = store["content"] * content_scale
+    categories = store["categories"] * category_scale
+
+    user_index = {identifier: index
+                  for index, identifier in enumerate(store["user_ids"])}
+    item_index = {identifier: index
+                  for index, identifier in enumerate(store["item_ids"])}
+    train_final, train_val, valid_holdout, test_holdout = make_splits(store["pairs"])
+    if args.eval == "valid":
+        train_pairs = train_val
+        holdout = valid_holdout
+    else:
+        train_pairs = train_final
+        holdout = test_holdout
+    # Негативы фильтруются только по обучающим взаимодействиям: будущий
+    # holdout-товар не должен использоваться даже для исключения из негативов.
+    known_pairs = train_pairs
+
+    seeds = args.seeds_list
+    models, histories = train_ensemble(
+        store, train_pairs, known_pairs, args, features, content, categories
+    )
     evaluate = (evaluate_hybrid_model if len(models) == 1
                 else evaluate_hybrid_ensemble)
     metrics_all = evaluate(
@@ -225,6 +243,81 @@ def run_experiment(store, args, features):
     }
 
 
+def publish_ensemble(store, args, features, collection_name):
+    """Обучает ансамбль на всех парах и публикует векторы каждого сида атомарно."""
+    from bson import ObjectId
+
+    content = store["content"]
+    categories = store["categories"]
+    user_index = {identifier: index
+                  for index, identifier in enumerate(store["user_ids"])}
+    item_index = {identifier: index
+                  for index, identifier in enumerate(store["item_ids"])}
+    train_pairs = store["pairs"]
+    models, histories = train_ensemble(
+        store, train_pairs, train_pairs, args, features, content, categories
+    )
+    encodings = [
+        encode_model_vectors(
+            model, train_pairs, user_index, item_index, content, categories
+        )
+        for model in models
+    ]
+    user_seed_vectors, item_seed_vectors = combine_seed_vectors(encodings)
+    now = datetime.now(timezone.utc)
+    docs = []
+    for kind, identifiers, seed_vectors in (
+        ("user", store["user_ids"], user_seed_vectors),
+        ("item", store["item_ids"], item_seed_vectors),
+    ):
+        for index, identifier in enumerate(identifiers):
+            vectors = [
+                [round(float(value), 6) for value in seed_vectors[seed][index]]
+                for seed in range(len(seed_vectors))
+            ]
+            docs.append({
+                "kind": kind,
+                "id": ObjectId(identifier),
+                "model": CATEGORY_ENSEMBLE_MODEL,
+                "version": 1,
+                "score": "dot",
+                "features": sorted(features),
+                "seeds": args.seeds_list,
+                "dim": args.out_dim,
+                "vectors": vectors,
+                "trainedAt": now,
+            })
+
+    client = MongoClient(os.environ["DB_URL"], serverSelectionTimeoutMS=5000)
+    try:
+        db = client[os.environ["DB_NAME"]]
+        temporary = db[collection_name + "_tmp_" + uuid4().hex]
+        try:
+            temporary.insert_many(docs)
+            temporary.create_index([("kind", 1), ("id", 1)], unique=True)
+            temporary.create_index([("model", 1), ("kind", 1)])
+            temporary.rename(collection_name, dropTarget=True)
+        finally:
+            temporary.drop()
+    finally:
+        client.close()
+    return {
+        "published": True,
+        "collection": collection_name,
+        "model": CATEGORY_ENSEMBLE_MODEL,
+        "features": sorted(features),
+        "seeds": args.seeds_list,
+        "ensemble_size": len(models),
+        "epochs": args.epochs,
+        "dim": args.out_dim,
+        "users": len(store["user_ids"]),
+        "items": len(store["item_ids"]),
+        "documents": len(docs),
+        "loss_final": [round(history[-1], 6) for history in histories],
+        "trainedAt": now.isoformat(),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--features", default="id,content,category",
@@ -247,6 +340,10 @@ def main():
                         help="comma-separated seeds for score-averaging ensemble")
     parser.add_argument("--output", default=None)
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--publish", action="store_true",
+                        help="Train on all pairs and atomically publish to MongoDB")
+    parser.add_argument("--collection", default=CATEGORY_VECTORS_COLLECTION,
+                        help="MongoDB collection for published ensemble vectors")
     args = parser.parse_args()
     features = {value.strip() for value in args.features.split(",") if value.strip()}
     allowed = {"id", "content", "category"}
@@ -269,6 +366,10 @@ def main():
     seed_everything()
     torch.set_num_threads(min(4, os.cpu_count() or 1))
     store = load_store_data()
+    if args.publish:
+        report = publish_ensemble(store, args, features, args.collection)
+        print(json.dumps(report, indent=2))
+        return
     report = run_experiment(store, args, features)
     destination = Path(args.output) if args.output else (
         ROOT / "ml" / f"metrics_hybrid_{args.eval}.json"

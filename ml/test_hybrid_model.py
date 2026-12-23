@@ -6,6 +6,8 @@ import torch
 from hybrid_model import (
     HybridTwoTower,
     _sample_negatives,
+    combine_seed_vectors,
+    encode_model_vectors,
     evaluate_hybrid_ensemble,
     evaluate_hybrid_model,
     train_hybrid_model,
@@ -127,6 +129,22 @@ class HybridModelTests(unittest.TestCase):
         negatives = _sample_negatives(rng, 5, {0, 2}, 10)
         self.assertEqual(len(negatives), 3)
         self.assertEqual(set(negatives), {1, 3, 4})
+
+    def test_encode_vectors_and_combine_seeds(self):
+        model = self._category_model()
+        user_vectors, item_vectors = encode_model_vectors(
+            model, self.train_pairs, self.user_index, self.item_index,
+            self.content, self.categories,
+        )
+        self.assertEqual(user_vectors.shape, (2, 4))
+        self.assertEqual(item_vectors.shape, (6, 4))
+        users, items = combine_seed_vectors(
+            [(user_vectors, item_vectors), (user_vectors, item_vectors)]
+        )
+        self.assertEqual(len(users), 2)
+        self.assertEqual(len(items), 2)
+        np.testing.assert_allclose(users[0], user_vectors)
+        np.testing.assert_allclose(items[1], item_vectors)
 
 
 if __name__ == "__main__":

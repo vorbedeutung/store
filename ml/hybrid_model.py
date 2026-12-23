@@ -21,6 +21,8 @@ from train_external import _top_k
 from train_ncf import SEED, TOP_K, ranking_metrics
 
 HYBRID_MODEL_VERSION = "hybrid-two-tower-v1"
+CATEGORY_ENSEMBLE_MODEL = "category-ensemble-v1"
+CATEGORY_VECTORS_COLLECTION = "mlvectors_v2"
 
 
 def _matrix(value, device="cpu"):
@@ -261,8 +263,8 @@ def train_hybrid_model(model, train_pairs, user_index, item_index,
     return history
 
 
-def _encode_model_vectors(model, train_pairs, user_index, item_index,
-                          content_matrix, category_matrix):
+def encode_model_vectors(model, train_pairs, user_index, item_index,
+                         content_matrix, category_matrix):
     content = _matrix(content_matrix) if model.use_content else None
     categories = _matrix(category_matrix) if model.use_categories else None
     _histories, _pair_weights, hist_content_sum, hist_cat_sum, hist_count = _history_stats(
@@ -284,6 +286,9 @@ def _encode_model_vectors(model, train_pairs, user_index, item_index,
     return user_vectors, item_vectors
 
 
+_encode_model_vectors = encode_model_vectors
+
+
 def evaluate_hybrid_ensemble(models, train_pairs, holdout, user_index, item_index,
                              content_matrix, category_matrix, k=TOP_K,
                              popularity_weight=0.0):
@@ -300,8 +305,8 @@ def evaluate_hybrid_ensemble(models, train_pairs, holdout, user_index, item_inde
         popularity[item_index[item]] += weight
 
     encoded = [
-        _encode_model_vectors(model, train_pairs, user_index, item_index,
-                              content_matrix, category_matrix)
+        encode_model_vectors(model, train_pairs, user_index, item_index,
+                             content_matrix, category_matrix)
         for model in models
     ]
     item_ids_list = list(item_index.keys())
@@ -342,3 +347,12 @@ def evaluate_hybrid_model(model, train_pairs, holdout, user_index, item_index,
         content_matrix, category_matrix, k=k,
         popularity_weight=popularity_weight,
     )
+
+
+def combine_seed_vectors(encodings):
+    """Собирает векторы каждого сида в массивы [seed][сущность][dim]."""
+    if not encodings:
+        raise ValueError("At least one encoded seed is required")
+    users = [user_vectors for user_vectors, _items in encodings]
+    items = [item_vectors for _users, item_vectors in encodings]
+    return users, items
