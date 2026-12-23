@@ -28,21 +28,33 @@
   - `ml/test_train_ncf.py` — 5 офлайн-тестов, проходят.
   - `ml/external_datasets.py`, `ml/train_external.py`, `ml/test_external.py` — конвертеры MovieLens/RetailRocket в формат `interactions`, бенчмарк ID two-tower на реальных данных, 4 теста.
   - `ml/content_model.py`, `ml/train_content.py`, `ml/test_content_model.py` — переносимая content-based two-tower на MiniLM-эмбеддингах (общие признаки вместо ID), обучение/оценка/экспорт, 3 теста.
-  - `ml/hybrid_model.py`, `ml/train_hybrid.py`, `ml/test_hybrid_model.py` — two-tower с группами признаков `id`/`content`/`category` и честным split; итоговая модель для store — `category`-only ансамбль из 5 сидов, 5 тестов.
+  - `ml/hybrid_model.py`, `ml/train_hybrid.py`, `ml/test_hybrid_model.py` — two-tower с группами признаков `id`/`content`/`category`, честным split, ансамблем 5 сидов и публикацией в `mlvectors_v2`.
   - `ml/run_experiments.py` — воспроизводимый набор экспериментов для диплома (baselines, architectures, hyperparams, confirm, epochs, final); результаты — 70 строк в gitignored `ml/metrics_experiments.json` и `ml/metrics_experiments.csv`.
-  - Всего 17 офлайн-тестов, проходят.
+  - `ml/make_report.py` + `EXPERIMENTS_REPORT.md` + SVG в `ml/report_plots/`.
+  - Всего 18 офлайн-тестов ML, проходят.
+- **Production-векторы опубликованы.**
+  - `mlvectors_v2` — 1203 документа (1053 user + 150 item), модель `category-ensemble-v1`, dim 32, 5 сидов, `score: "dot"`. Старая `mlvectors` (NCF) не изменялась и остаётся только для rollback/экспериментов.
+- **Backend-инференс подключён.**
+  - `back/recommendations.js`: чистые функции скоринга/fallback и `RecommendationService`.
+  - `back/DAO/mongo.js`: облегчённая загрузка каталога, профиля, покупок/просмотров, ML-векторов, `item_vectors` и агрегатов популярности; TTL-кэш (по умолчанию 120 с, `ML_CACHE_TTL_MS`).
+  - `back/app.js`: `GET /recommendations`, `GET /popular`, `GET /catalogue/:itemId/similar`; `/popular` добавлен в публичные пути `authFilter`.
+  - 12 Node-тестов (`back/test-recommendations.js`) и проверка сервиса на реальной MongoDB проходят. Используются dot-ансамбль по сидам, `item_vectors` cosine для похожих товаров, fallback-цепочка и исключения корзины/избранного/покупок/просмотров.
+- **Frontend подключён.**
+  - `CatalogueAPI.js`: `getRecommendations(limit)`, `getPopular(limit)`, `getSimilar(id, limit)`.
+  - Главная: табы «Для вас»/«Популярное» реально переключают `/recommendations` и `/popular`, есть состояния загрузки/ошибки/пустоты.
+  - `ItemCard`: блок «Похожие товары» через `<Item>`, текущий товар исключается.
+  - `Cart`: при пустом Redux-каталоге загружает `/catalogue`; `Recommends` показывает `/recommendations` вместо избранного, слайдер переписан на функцию с корректными границами. `App` передаёт `authReady` в `Cart`, чтобы прямой заход `/cart` не редиректил до завершения `getMe`.
+  - Проверено: `npm.cmd run lint`, `npm.cmd test -- --watchAll=false`, `npm.cmd run build`; реальный headless Chrome с backend/frontend подтвердил заголовки, товары, переключение на «Популярное», загрузку каталога и `/recommendations` в `/cart`, блок похожих товаров.
 
 ### Что ещё не сделано
 
-- Backend пока не читает ML-векторы: `GET /recommendations` всё ещё использует старую эвристику по `favCategories`.
-- Нет эндпоинтов `/popular` и `/catalogue/:itemId/similar`.
-- Фронтенд не подключён к новым данным: табы на главной декоративны, в корзине показывается избранное, блока «Похожие товары» нет.
-- `content_vectors`/`content_model` не публиковались (`--publish` у `train_content.py` не запускался): результаты на store неоднозначны, см. ниже. Итоговые clean-метрики категорийной модели ещё не экспортированы в MongoDB и не подключены к Node.
+- `content_vectors`/`content_model` не публиковались (`--publish` у `train_content.py` не запускался): результаты на store неоднозначны, см. ниже.
 - В магазине нет органических реальных событий: 906 событий от 53 legacy-seed пользователей (order 844, cart_add 35, fav 27) и 32 829 синтетических от 1000 `synth_*`; событий `review` нет.
+- Нет автоматической инвалидации кэша после публикации новой модели (ожидание TTL); полный E2E-сценарий с действиями view → cart → fav → order → review, переобучением и проверкой новых событий ещё не прогнан (базовый UI/API smoke в браузере пройден).
 
-### Где остановилась предыдущая сессия
+### Где остановилась текущая сессия
 
-Предыдущий агент дошёл до завершения этапа «дописать `train_ncf.py`»: скрипт дописан, добавлены офлайн-тесты, они проходят. Реальное обучение и публикация не запускались, Node-инференс и фронтенд не начинались. Git-состояние требовало приборки (логи и служебные файлы в индексе).
+Этапы 2 и 3 выполнены и проверены: ML-векторы в `mlvectors_v2`, backend-инференс, frontend на главной/карточке/корзине; 18 ML-тестов и 12 backend-тестов проходят, lint/test/build frontend проходят, базовый сквозной smoke в реальном Chrome пройден. Следующий блок — полный E2E по этапу 4 и обновление материалов диплома; перед коммитом нужен отдельный запрос пользователя.
 
 ## Целевая архитектура
 
@@ -233,6 +245,32 @@ Loss монотонно падает, validation выходит на плато 
 
 Ансамбль из 5 сидов даёт +1.5 п.п. HR и +0.9 п.п. NDCG к одному сиду и снижает влияние удачного/неудачного seed.
 
+## Принятое решение (2026-12-23): production-модель и контракт инференса
+
+**Решение.** В качестве production-модели персональных рекомендаций магазина используется **category-only two-tower**, обученный на clean-протоколе (train-only negatives), и экспортированный как **ансамбль из 5 сидов** `[1,7,42,123,2024]` в коллекцию `mlvectors_v2`. Backend читает модель через модельно-независимую конфигурацию и не привязан к её имени или размерности.
+
+**Аргументы.**
+- На clean validation/test категорийная модель показывает лучший результат среди всех проверенных вариантов: test HR@8 `0.5033` / NDCG@8 `0.2844` против popularity `0.1104`/`0.0672`, random `0.0618`/`0.0315`; она близка к оценке потолка `~0.5086` и не показывает переобучения (test ≈ validation).
+- Альтернативы отклонены:
+  - **ID/NCF (`mlvectors`)** — временная экспериментальная модель; старый протокол с negatives из всех известных пар слегка оптимистичен (HR@8 `0.3435`/NDCG@8 `0.2016`), качество ниже категорийного ансамбля, а ID-эмбеддинги плохо переносятся при изменении состава пользователей/товаров.
+  - **Content/hybrid (`content`, `content+category`, `id+category`, все признаки)** — на clean validation уступают category-only (`content+category` 0.3987/0.2280, все признаки 0.3397/0.1961, category 0.4805/0.2615 на одном сиде); zero-shot/fine-tune перенос с публичных датасетов не дал подтверждённого качества на legacy-пользователях магазина.
+  - **Только `favCategories`** — дешёвая эвристика без обучения и без per-item ранжирования; оставлена только как fallback, а не основной источник.
+- **Ансамбль по скорам, а не по векторам.** Для dot-модели средний dot по 5 сидам не равен dot средних векторов: \(mean_s(u_s \cdot i_s) \ne \bar u \cdot \bar i\). Поэтому в БД хранятся все 5 векторов, а Node усредняет именно `dot(u_s, i_s)`. По интеракциям ансамбль даёт +1.5 п.п. HR@8 к одному сиду и снижает зависимость от удачного seed.
+- **Отдельная версионированная коллекция.** `mlvectors_v2` с полем `model: "category-ensemble-v1"` позволяет публиковать новую модель атомарно и оставить старую `mlvectors` для rollback/экспериментов. Формат документа: `{kind: "user"|"item", id: ObjectId, model, version: 1, score: "dot", features: ["category"], seeds: [1,7,42,123,2024], dim: 32, vectors: [[...] x 5], trainedAt}`.
+- **Fallback не зависит от ML.** Цепочка: user-вектор → pseudo-вектор из среднего item-векторов корзины/избранного → эвристика `favCategories` → популярные товары → последние товары каталога. При пустых/отсутствующих коллекциях или неизвестном пользователе backend возвращает 200 и валидный список, а не 500.
+- **Похожие товары** используют MiniLM `item_vectors` (нормированные, поэтому cosine допустим) с fallback по пересечению категорий. Для исключений учитываются оба поля `favorites` и `favs`, корзина, покупки и недавние просмотры.
+
+**Конфигурация backend (env, значения по умолчанию).**
+- `ML_VECTORS_COLLECTION="mlvectors_v2"`
+- `ML_ACTIVE_MODEL="category-ensemble-v1"`
+- `ML_CACHE_TTL_MS=120000`
+- Rollback без изменения кода: `ML_VECTORS_COLLECTION=mlvectors`, `ML_ACTIVE_MODEL=two-tower-v1` (формат с одним полем `vector` также поддерживается `normalizeVectors`).
+
+**Риски и ограничения.**
+- Основной обучающий сигнал — синтетические пользователи; 53 legacy-пользователя не имеют устойчивого сигнала (шумовой контроль). Метрики доказывают работоспособность пайплайна и качество на синтетическом распределении, но не гарантируют качество на органических покупателях.
+- Модель статическая и обновляется пакетно через `--publish`; после публикации кэш обновится в пределах TTL. Онлайн A/B-теста и мониторинга дрейфа пока нет.
+- Category-only модель ограничена 24 категориями и не различает товары внутри одной категории без дополнительных признаков; переобучение на новых органических событиях — следующий шаг после их накопления.
+
 ## План по этапам
 
 ### Этап 0. Прибрать текущее состояние
@@ -285,6 +323,8 @@ ml\.venv\Scripts\python.exe ml\train_ncf.py --publish
 
 ### Этап 2. Backend: инференс рекомендаций в Node
 
+Статус: **выполнено 2026-12-23** для персональных рекомендаций, популярного и похожих товаров; фактические детали и аргументы — в разделе «Принятое решение». Ниже сохранён исходный план; для актуальной модели замените в нём `mlvectors` на `mlvectors_v2` (`category-ensemble-v1`, 5 сидов, dot-ансамбль), а публикацию NCF — на `train_hybrid.py ... --publish`. Проверка: 12 тестов `back/test-recommendations.js` + интеграционный прогон сервиса на MongoDB; frontend и E2E остаются следующими этапами.
+
 С учётом результатов 1b/1c (см. выше): начинать с `item_vectors` для похожих товаров и popularity-бейзлайна; персональные рекомендации по ID/content-модели подключать как эксперимент/гибрид после накопления реальных событий, а не как единственный источник. Рекомендуется вынести чистую логику в отдельный модуль (например, `back/recommendations.js`), а в `back/DAO/mongo.js` оставить доступ к БД и кэш.
 
 1. **Кэш векторов**
@@ -323,6 +363,8 @@ ml\.venv\Scripts\python.exe ml\train_ncf.py --publish
 
 ### Этап 3. Frontend
 
+Статус: **выполнено 2026-12-23**, проверки lint/test/build и headless Chrome smoke пройдены. Детали — в разделе «Что уже сделано».
+
 1. `src/APIHandlers/CatalogueAPI.js`: добавить `getPopular()`, `getSimilar(id)`.
 2. `src/components/MainPage/Catalogue/Catalogue.jsx`: табы «Для вас» / «Популярное» должны реально менять источник данных (`/recommendations` vs `/popular`); состояния загрузки/пустоты.
 3. `src/components/ItemCard/ItemCard.jsx`: загружать `/catalogue/:itemId/similar` при смене `ItemID`, рендерить блок «Похожие товары» через `<Item>`, исключить текущий товар.
@@ -337,7 +379,7 @@ ml\.venv\Scripts\python.exe ml\train_ncf.py --publish
 1. Запустить MongoDB, backend, frontend.
 2. Войти пользователем с историей (например, `synth_*` / `password123`) или обычным пользователем.
 3. Пройти действия: view → cart → fav → order → review; проверить новые события в `interactions`.
-4. Переобучить и опубликовать: `ml\.venv\Scripts\python.exe ml\train_ncf.py --publish`.
+4. Переобучить и опубликовать: `ml\.venv\Scripts\python.exe ml\train_hybrid.py --features category --epochs 40 --dropout 0.0 --popularity-weight 0.0 --seeds 1,7,42,123,2024 --publish --quiet`.
 5. Проверить обновление рекомендаций, cold-start нового пользователя и нового товара, похожие товары.
 6. Проверить, что `/recommendations` не делает N+1 по отзывам и отвечает быстро.
 
@@ -355,7 +397,7 @@ ml\.venv\Scripts\python.exe ml\train_ncf.py --publish
 
 - `back/` — активный backend; `backPG/` — устаревшая копия, не трогать.
 - `back/.env` содержит dev-секреты; новые секреты не добавлять.
-- Публичные префиксы `authFilter`: `/catalogue*`, `/auth`, `/registration`, `/recommendations`. Учитывать при добавлении новых роутов.
+- Публичные префиксы `authFilter`: `/catalogue*`, `/auth`, `/registration`, `/recommendations`, `/popular`. Учитывать при добавлении новых роутов.
 - Права на запись в каталог сервером не проверяются по роли (только авторизация); не полагаться на это.
 - `GET /catalogue/:itemId` до сих пор обновляет legacy `favCategories`; это можно оставить для fallback.
 - В `interactions` сейчас нет событий `review`; они появятся после новых отзывов.
