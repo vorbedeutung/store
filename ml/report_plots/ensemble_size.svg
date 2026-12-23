@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="380" viewBox="0 0 920 380">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="64.0" y="28.0" font-family="Segoe UI, Arial, sans-serif" font-size="17" text-anchor="start" fill="#1f2937" font-weight="bold">Размер ансамбля (validation, 40 эпох)</text>
+<line x1="64" y1="284.0" x2="896" y2="284.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="288.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.00</text>
+<line x1="64" y1="247.0" x2="896" y2="247.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="251.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.10</text>
+<line x1="64" y1="210.0" x2="896" y2="210.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="214.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.20</text>
+<line x1="64" y1="173.0" x2="896" y2="173.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="177.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.30</text>
+<line x1="64" y1="136.0" x2="896" y2="136.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="140.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.40</text>
+<line x1="64" y1="99.0" x2="896" y2="99.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="103.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.50</text>
+<line x1="64" y1="62.0" x2="896" y2="62.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="56.0" y="66.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="end" fill="#6b7280" font-weight="normal">0.60</text>
+<line x1="64" y1="284" x2="896" y2="284" stroke="#1f2937" stroke-width="1.2"/>
+<rect x="122.0" y="104.8" width="44.5" height="179.2" fill="#2f6fb0" rx="2"/>
+<text x="144.2" y="99.8" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.484</text>
+<rect x="168.0" y="187.0" width="44.5" height="97.0" fill="#d97706" rx="2"/>
+<text x="190.2" y="182.0" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.262</text>
+<text x="168.0" y="302.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#1f2937" font-weight="normal">1 сид</text>
+<rect x="330.0" y="102.0" width="44.5" height="182.0" fill="#2f6fb0" rx="2"/>
+<text x="352.2" y="97.0" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.492</text>
+<rect x="376.0" y="185.9" width="44.5" height="98.1" fill="#d97706" rx="2"/>
+<text x="398.2" y="180.9" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.265</text>
+<text x="376.0" y="302.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#1f2937" font-weight="normal">2 сида</text>
+<rect x="538.0" y="103.4" width="44.5" height="180.6" fill="#2f6fb0" rx="2"/>
+<text x="560.2" y="98.4" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.488</text>
+<rect x="584.0" y="185.1" width="44.5" height="98.9" fill="#d97706" rx="2"/>
+<text x="606.2" y="180.1" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.267</text>
+<text x="584.0" y="302.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#1f2937" font-weight="normal">3 сида</text>
+<rect x="746.0" y="99.2" width="44.5" height="184.8" fill="#2f6fb0" rx="2"/>
+<text x="768.2" y="94.2" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.500</text>
+<rect x="792.0" y="183.7" width="44.5" height="100.3" fill="#d97706" rx="2"/>
+<text x="814.2" y="178.7" font-family="Segoe UI, Arial, sans-serif" font-size="9" text-anchor="middle" fill="#1f2937" font-weight="normal">0.271</text>
+<text x="792.0" y="302.0" font-family="Segoe UI, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#1f2937" font-weight="normal">5 сидов</text>
+<rect x="64" y="350" width="14" height="10" fill="#2f6fb0" rx="2"/>
+<text x="84.0" y="360.0" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1f2937" font-weight="normal">HR@8</text>
+<rect x="194" y="350" width="14" height="10" fill="#d97706" rx="2"/>
+<text x="214.0" y="360.0" font-family="Segoe UI, Arial, sans-serif" font-size="11" text-anchor="start" fill="#1f2937" font-weight="normal">NDCG@8</text>
+</svg>
