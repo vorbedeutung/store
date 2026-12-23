@@ -7,7 +7,7 @@ import {
 } from "../../../APIHandlers/UsersAPI";
 import { useDispatch, useSelector } from "react-redux";
 import { setUsers } from "../../../store/UsersSlice";
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 export default function User({ user }) {
   const dispatch = useDispatch();
@@ -15,7 +15,6 @@ export default function User({ user }) {
   const profile = useSelector((state) => state.profile);
   const [role, setRole] = useState(user.role);
 
-  const selectRef = useRef();
   async function setUserBlocked(userID, toBlock) {
     const users = await setUserBlockedAPI(userID, toBlock);
     dispatch(setUsers(users));
@@ -25,53 +24,47 @@ export default function User({ user }) {
     const users = await setUserRoleAPI(userID, parRole);
     dispatch(setUsers(users));
   }
+
+  const isSelf = user.login === profile.login;
+
   return (
-    <div className={styles.wrapper}>
+    <article className={styles.wrapper}>
       <div className={styles.info}>
         <img className={styles.avatar} src={userImg} alt="" />
-        <div>
-          <p className={styles.name}>Имя: {user.name}</p>
-          <p className={styles.login}>Логин: {user.login}</p>
+        <div className={styles.details}>
+          <p className={styles.name}>{user.name}</p>
+          <p className={styles.login}>{user.login}</p>
           <p className={styles.role}>
-                        Роль:
-            {user.login === profile.login ? (
-              " admin"
+            <span className={styles.roleLabel}>Роль</span>
+            {isSelf ? (
+              <span className={styles.selfRole}>admin</span>
             ) : (
               <select
                 value={role}
-                onChange={(e) =>
-                  changeRole(user._id, e.target.value)
-                }
+                onChange={(e) => changeRole(user._id, e.target.value)}
                 className={styles.select}
-                ref={selectRef}
+                aria-label={`Роль пользователя ${user.name}`}
               >
-                <option value="admin">admin </option>
+                <option value="admin">admin</option>
                 <option value="moder">moder</option>
                 <option value="user">user</option>
               </select>
             )}
           </p>
-          {user.isBlocked ? (
-            <p className={styles.blocked}>Заблокирован</p>
-          ) : (
-            ""
-          )}
+          {user.isBlocked && <p className={styles.blocked}>Заблокирован</p>}
         </div>
       </div>
       <div className={styles.control}>
-        {user.login === profile.login ? (
-          ""
-        ) : (
+        {!isSelf && (
           <button
-            onClick={() =>
-              setUserBlocked(user._id, !user.isBlocked)
-            }
-            className={styles.button}
+            type="button"
+            onClick={() => setUserBlocked(user._id, !user.isBlocked)}
+            className={user.isBlocked ? `${styles.button} ${styles.unblock}` : styles.button}
           >
             {user.isBlocked ? "Разблокировать" : "Заблокировать"}
           </button>
         )}
       </div>
-    </div>
+    </article>
   );
 }
