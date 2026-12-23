@@ -8,6 +8,7 @@ import Users from "./components/Users/Users";
 import Catalogue from "./components/Catalogue/Catalogue";
 
 import "./App.css";
+import appStyles from "./App.module.css";
 import { Routes, Route } from "react-router-dom";
 import { getMe } from "./APIHandlers/UsersAPI";
 import { useEffect, useState } from "react";
@@ -49,18 +50,20 @@ function App() {
     };
   }, [dispatch]);
   return (
-    <div className="App">
+    <div className={appStyles.appShell}>
       <Header />
-      <Routes>
-        <Route path="/" element={<MainPage />} />
-        <Route path="/cart" element={<Cart authReady={authReady} />} />
-        <Route path="/ItemCard/:ItemID" element={<ItemCard />} />
-        <Route path="/auth" element={<Auth />} />
-        <Route path="/registration" element={<Registration />} />
-        <Route path="/users" element={<Users />} />
-        <Route path="/catalogue" element={<Catalogue />} />
-        <Route path="/orders" element={<Orders />} />
-      </Routes>
+      <main className={appStyles.appMain}>
+        <Routes>
+          <Route path="/" element={<MainPage />} />
+          <Route path="/cart" element={<Cart authReady={authReady} />} />
+          <Route path="/ItemCard/:ItemID" element={<ItemCard />} />
+          <Route path="/auth" element={<Auth />} />
+          <Route path="/registration" element={<Registration />} />
+          <Route path="/users" element={<Users />} />
+          <Route path="/catalogue" element={<Catalogue />} />
+          <Route path="/orders" element={<Orders />} />
+        </Routes>
+      </main>
       <Footer />
     </div>
   );

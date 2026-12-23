@@ -5,44 +5,34 @@ import { addToCart as addToCartAPI } from "../../../../APIHandlers/CartAPI";
 import { addToFavs as addToFavsAPI, removeFromFavs as removeFromFavsAPI } from "../../../../APIHandlers/FavsAPI";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCartPlus } from "@fortawesome/fontawesome-free-solid";
+import { faHeart as faHeartRegular } from "@fortawesome/free-regular-svg-icons";
+import { faCartPlus, faHeart as faHeartSolid } from "@fortawesome/free-solid-svg-icons";
 
 import styles from "./Item.module.css";
 import defImg from "./../../../../img/default.png";
 
-function pressToClick(fn) {
-  return (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      fn();
-    }
-  };
-}
-
-
-export default function Item({good}) {
-
-  const items = useSelector(state => state.profile.cart);
-  const favs = useSelector(state => state.profile.favs);
+export default function Item({ good }) {
+  const items = useSelector((state) => state.profile.cart);
+  const favs = useSelector((state) => state.profile.favs);
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const addToCart = async function(itemId) {
+  const addToCart = async function (itemId) {
     const resultCart = await addToCartAPI(itemId, navigate);
     if (resultCart !== null) {
-      dispatch(setCart({cart:resultCart}));
+      dispatch(setCart({ cart: resultCart }));
     }
   };
-  const addToFavs = async function(itemId) {
+  const addToFavs = async function (itemId) {
     const resultFavs = await addToFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
-      dispatch(setFavs(resultFavs)); 
+      dispatch(setFavs(resultFavs));
     }
   };
-  const removeFromFavs = async function(itemId) {
+  const removeFromFavs = async function (itemId) {
     const resultFavs = await removeFromFavsAPI(itemId, navigate);
     if (resultFavs !== null) {
-      dispatch(setFavs(resultFavs)); 
+      dispatch(setFavs(resultFavs));
     }
   };
 
@@ -53,25 +43,46 @@ export default function Item({good}) {
       addToFavs(good._id);
     }
   };
-    
-  const quantity = items.find(item => item._id === good._id)?.num ?? 0;
-  return <div className={styles.item}>
-    <img alt={good.title} src={good.img ?? defImg} className={styles.img} />
-    <Link className={styles.link} to={`/ItemCard/${good._id}`}>{good.title}</Link>
-    <div className={styles.buyBlock}>
-      <div className={styles.price}>{good.price.toLocaleString()}</div>
-      <div className={styles.cart} role="button" tabIndex={0} onClick={() => { addToCart(good._id);}} onKeyDown={pressToClick(() => addToCart(good._id))}>
-        {quantity === 0 ? <FontAwesomeIcon icon={faCartPlus} /> : "+1"}
-      </div>
-      {quantity !== 0 ? <div className={styles.quantity}>{quantity}</div> : ""}
-    </div>
-        
-    <svg className={favs.includes(good._id)?[styles.heartActive, styles.heart].join(" "):styles.heart} viewBox="0 0 242 200" xmlns="http://www.w3.org/2000/svg">
-      <rect width="100%" height="100%" />
-      <g role="button" tabIndex={0} onClick={toggleFav} onKeyDown={pressToClick(toggleFav)}>
-        <path d="m127.3 66.43c29.167-83.675 143.44 0 0 107.58-143.44-107.58-29.167-191.26 0-107.58z"/>
-      </g>
-    </svg>
 
-  </div>;
+  const quantity = items.find((item) => item._id === good._id)?.num ?? 0;
+  const isFav = favs.includes(good._id);
+
+  return (
+    <article className={styles.item}>
+      <Link className={styles.imageLink} to={`/ItemCard/${good._id}`} aria-label={good.title}>
+        <img alt={good.title} src={good.img ?? defImg} className={styles.img} />
+      </Link>
+
+      <button
+        type="button"
+        className={isFav ? `${styles.heart} ${styles.heartActive}` : styles.heart}
+        onClick={toggleFav}
+        aria-label={isFav ? "Убрать из избранного" : "Добавить в избранное"}
+        aria-pressed={isFav}
+      >
+        <FontAwesomeIcon icon={isFav ? faHeartSolid : faHeartRegular} />
+      </button>
+
+      <div className={styles.body}>
+        <Link className={styles.link} to={`/ItemCard/${good._id}`}>
+          {good.title}
+        </Link>
+        <div className={styles.buyBlock}>
+          <div className={styles.price}>
+            {good.price.toLocaleString("ru-RU")} <span>₽</span>
+          </div>
+          <button
+            type="button"
+            className={styles.cart}
+            onClick={() => addToCart(good._id)}
+            aria-label={`Добавить «${good.title}» в корзину`}
+            title="Добавить в корзину"
+          >
+            <FontAwesomeIcon icon={faCartPlus} />
+            {quantity > 0 && <span className={styles.quantity}>{quantity}</span>}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
 }
