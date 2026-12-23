@@ -6,27 +6,23 @@ export default function Item(props) {
   return (
     <div className={styles.item}>
       <div className={styles.description}>
-        <img src={props.item.img ?? defImg} alt={props.item.title} />
+        <Link className={styles.imageLink} to={`/ItemCard/${props.item._id}`}>
+          <img src={props.item.img ?? defImg} alt={props.item.title} />
+        </Link>
         <div className={styles.text}>
-          <Link
-            className={styles.link}
-            to={`/ItemCard/${props.item._id}`}
-          >
-            <p className={styles.title}>{props.item.title}</p>
+          <Link className={styles.link} to={`/ItemCard/${props.item._id}`}>
+            {props.item.title}
           </Link>
-          <p className={styles.specs}>{props.item.specs}</p>
+          <p className={styles.specs}>{props.item.config || "Стандартная комплектация"}</p>
           <p className={styles.price}>
-            {props.item.price.toLocaleString() + " руб/шт"}
+            {props.item.price.toLocaleString("ru-RU")} ₽ / шт
           </p>
         </div>
       </div>
       <div className={styles.wrapper}>
-        <div className={styles.actions}>
-          <>
-            <div className={styles.quantity}>
-              {props.quantity + " шт."}
-            </div>
-          </>
+        <div className={styles.quantity}>{props.quantity} шт.</div>
+        <div className={styles.sum}>
+          {(props.item.price * props.quantity).toLocaleString("ru-RU")} ₽
         </div>
       </div>
     </div>

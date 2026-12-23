@@ -1,4 +1,3 @@
-// components/DateRangeModal.js
 import { useState } from "react";
 import styles from "./DateRangeMoal.module.css";
 
@@ -14,15 +13,23 @@ export const DateRangeModal = ({ isOpen, onClose, onApply }) => {
     }
   };
 
-  if (!isOpen) {return null;}
+  if (!isOpen) {
+    return null;
+  }
 
   return (
     <div className={styles.modalOverlay}>
-      <div className={styles.modalContent}>
-        <h3>Выберите диапазон дат</h3>
+      <div
+        className={styles.modalContent}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="date-range-title"
+      >
+        <h3 className={styles.title} id="date-range-title">Выберите диапазон дат</h3>
+        <p className={styles.hint}>Укажите период, за который нужно сформировать отчёт.</p>
         <form onSubmit={handleSubmit}>
           <div className={styles.formGroup}>
-            <label htmlFor="startDatea">Начальная дата:</label>
+            <label htmlFor="startDate">Начальная дата</label>
             <input
               id="startDate"
               type="date"
@@ -32,7 +39,7 @@ export const DateRangeModal = ({ isOpen, onClose, onApply }) => {
             />
           </div>
           <div className={styles.formGroup}>
-            <label htmlFor="endDate">Конечная дата:</label>
+            <label htmlFor="endDate">Конечная дата</label>
             <input
               id="endDate"
               type="date"

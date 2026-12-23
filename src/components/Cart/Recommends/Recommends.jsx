@@ -3,64 +3,59 @@ import styles from "./Recommends.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import Item from "./../../MainPage/Catalogue/Item/Item";
 
-const VISIBLE_ITEMS = 4;
-
 export default function Recommends({ items = [] }) {
-  const [index, setIndex] = useState(0);
   const slider = useRef(null);
-  const maxIndex = Math.max(0, items.length - VISIBLE_ITEMS);
 
-  useEffect(() => {
-    setIndex(current => Math.min(current, maxIndex));
-  }, [maxIndex]);
-
-  useEffect(() => {
+  const scroll = (direction) => {
     if (slider.current) {
-      slider.current.style.transform = `translateX(calc(${-index * 23}% - ${20 * index}px - 10px))`;
+      const distance = slider.current.clientWidth * 0.85;
+      slider.current.scrollBy({ left: direction * distance, behavior: "smooth" });
     }
-  }, [index]);
-
-  const rotateBackward = () => {
-    setIndex(current => Math.max(0, current - 1));
-  };
-
-  const rotateForward = () => {
-    setIndex(current => Math.min(maxIndex, current + 1));
   };
 
   return (
-    <div className={styles.container}>
+    <section className={styles.container} aria-labelledby="recommends-title">
       <div className={styles.sliderText}>
-        <div>Может заинтересовать</div>
-        {items.length > VISIBLE_ITEMS && (
+        <div>
+          <p className={styles.eyebrow}>Специально для вас</p>
+          <h2 className={styles.title} id="recommends-title">Может заинтересовать</h2>
+        </div>
+        {items.length > 4 && (
           <div className={styles.arrows}>
-            <FontAwesomeIcon
-              icon={faArrowLeft}
-              className={index === 0 ? styles.arrowDisabled : undefined}
-              onClick={rotateBackward}
-            />
-            <FontAwesomeIcon
-              icon={faArrowRight}
-              className={index === maxIndex ? styles.arrowDisabled : undefined}
-              onClick={rotateForward}
-            />
+            <button
+              type="button"
+              className={styles.arrowButton}
+              onClick={() => scroll(-1)}
+              aria-label="Предыдущие рекомендации"
+            >
+              <FontAwesomeIcon icon={faArrowLeft} />
+            </button>
+            <button
+              type="button"
+              className={styles.arrowButton}
+              onClick={() => scroll(1)}
+              aria-label="Следующие рекомендации"
+            >
+              <FontAwesomeIcon icon={faArrowRight} />
+            </button>
           </div>
         )}
       </div>
+
       {items.length === 0 ? (
         <p className={styles.empty}>Пока нет рекомендаций</p>
       ) : (
-        <div className={styles.slider}>
-          <div ref={slider} className={styles.wrapper}>
-            {items.map((item) => (
-              <Item key={item._id} good={item} />
-            ))}
-          </div>
+        <div className={styles.slider} ref={slider}>
+          {items.map((item) => (
+            <div className={styles.slide} key={item._id}>
+              <Item good={item} />
+            </div>
+          ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

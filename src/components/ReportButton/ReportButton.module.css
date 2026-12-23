@@ -1,21 +1,37 @@
-/* ReportButton.module.css */
 .reportButton {
-    background-color: #e74c3c;
-    color: white;
-    padding: 10px 20px;
-    border: none;
-    border-radius: 5px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transition: background-color 0.3s;
+  min-height: 44px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: none;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.reportButton:hover {
+  background: var(--primary);
+  transform: translateY(-1px);
+}
+
+.reportButton svg {
+  font-size: 15px;
+}
+
+@media (max-width: 460px) {
+  .reportButton span {
+    display: none;
   }
-  
-  .reportButton:hover {
-    background-color: #c0392b;
+
+  .reportButton {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
   }
-  
-  .reportButton svg {
-    font-size: 1.2em;
-  }
+}

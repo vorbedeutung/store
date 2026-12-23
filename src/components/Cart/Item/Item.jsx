@@ -12,17 +12,9 @@ import {
   removeFromFavs as removeFromFavsAPI,
 } from "../../../APIHandlers/FavsAPI";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faTrash } from "@fortawesome/fontawesome-free-solid";
+import { faHeart as faHeartRegular } from "@fortawesome/free-regular-svg-icons";
+import { faHeart as faHeartSolid, faMinus, faPlus, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { Link, useNavigate } from "react-router-dom";
-
-function pressToClick(fn) {
-  return (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      fn();
-    }
-  };
-}
 
 export default function Item(props) {
   const dispatch = useDispatch();
@@ -65,80 +57,75 @@ export default function Item(props) {
     }
   };
 
+  const isFav = favs.includes(props.good._id);
+
   return (
-    <div className={styles.item}>
-      <div className={styles.description}>
+    <article className={styles.item}>
+      <Link className={styles.imageLink} to={`/ItemCard/${props.good._id}`}>
         <img src={props.good.img ?? defImg} alt={props.good.title} />
-        <div className={styles.text}>
-          <Link
-            className={styles.link}
-            to={`/ItemCard/${props.good._id}`}
+      </Link>
+
+      <div className={styles.info}>
+        <div className={styles.heading}>
+          <div>
+            <Link className={styles.link} to={`/ItemCard/${props.good._id}`}>
+              {props.good.title}
+            </Link>
+            <p className={styles.specs}>{props.good.config || "Стандартная комплектация"}</p>
+          </div>
+          <button
+            type="button"
+            className={isFav ? `${styles.iconButton} ${styles.favActive}` : styles.iconButton}
+            onClick={toggleFav}
+            aria-label={isFav ? "Убрать из избранного" : "Добавить в избранное"}
+            aria-pressed={isFav}
           >
-            <p className={styles.title}>{props.good.title}</p>
-          </Link>
-          <p className={styles.specs}>
-            {props.good.specs ?? "medium"}
-          </p>
-          <p className={styles.price}>
-            {props.good.price.toLocaleString() + " руб/шт"}
-          </p>
+            <FontAwesomeIcon icon={isFav ? faHeartSolid : faHeartRegular} />
+          </button>
+        </div>
+
+        <div className={styles.bottom}>
+          <div className={styles.unitPrice}>
+            {props.good.price.toLocaleString("ru-RU")} <span>₽ / шт</span>
+          </div>
+
+          <div className={styles.controls}>
+            <div className={styles.quantity}>
+              <button
+                type="button"
+                className={styles.plus}
+                onClick={() => removeOneFromCart(props.good._id)}
+                aria-label="Уменьшить количество"
+              >
+                <FontAwesomeIcon icon={faMinus} />
+              </button>
+              <span>{props.quantity}</span>
+              <button
+                type="button"
+                className={styles.plus}
+                onClick={() => addToCart(props.good._id)}
+                aria-label="Увеличить количество"
+              >
+                <FontAwesomeIcon icon={faPlus} />
+              </button>
+            </div>
+
+            <div className={styles.totalPrice}>
+              {(props.good.price * props.quantity).toLocaleString("ru-RU")} <span>₽</span>
+            </div>
+
+            <button
+              type="button"
+              className={`${styles.iconButton} ${styles.removeButton}`}
+              onClick={() => dispatch(clearItem(props.good))}
+              aria-label={`Удалить «${props.good.title}» из корзины`}
+              title="Удалить из корзины"
+            >
+              <FontAwesomeIcon icon={faTrash} />
+            </button>
+          </div>
         </div>
       </div>
-      <div className={styles.wrapper}>
-        <div className={styles.actions}>
-          <div className={styles.quantity}>
-            <div
-              className={styles.plus}
-              role="button"
-              tabIndex={0}
-              onClick={() => removeOneFromCart(props.good._id)}
-              onKeyDown={pressToClick(() => removeOneFromCart(props.good._id))}
-            >
-                            -
-            </div>
-            {props.quantity}
-            <div
-              className={styles.plus}
-              role="button"
-              tabIndex={0}
-              onClick={() => addToCart(props.good._id)}
-              onKeyDown={pressToClick(() => addToCart(props.good._id))}
-            >
-                            +
-            </div>
-          </div>
-          <div className={styles.totalPrice}>
-            {(props.good.price * props.quantity).toLocaleString() +
-                            " Р"}
-          </div>
-          <svg
-            className={
-              favs.includes(props.good._id)
-                ? [styles.heartActive, styles.heart].join(" ")
-                : styles.heart
-            }
-            viewBox="0 0 300 300"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <rect width="100%" height="100%" />
-            <g
-              role="button"
-              tabIndex={0}
-              onClick={toggleFav}
-              onKeyDown={pressToClick(toggleFav)}
-            >
-              <path d="m148.39 77.188c57.59-165.22 283.23 0 0 212.42-283.23-212.42-57.59-377.64 0-212.42z" />
-            </g>
-          </svg>
-        </div>
-        <FontAwesomeIcon
-          icon={faTrash}
-          role="button"
-          tabIndex={0}
-          onClick={() => dispatch(clearItem(props.good))}
-          onKeyDown={pressToClick(() => dispatch(clearItem(props.good)))}
-        />
-      </div>
-    </div>
+    </article>
   );
 }
